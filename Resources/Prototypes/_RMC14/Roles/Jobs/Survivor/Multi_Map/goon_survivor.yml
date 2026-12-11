@@ -7,19 +7,14 @@
   spawnMenuRoleName: We-Ya Goon (Survivor)
   icon: "RMCJobIconPMCGoonStandard"
   hasIcon: true
+  accessGroups:
+  - ColonistAllAccessNoArmory
+  - ColonistCorporate
   special:
   - !type:AddComponentSpecial
     components:
     - type: Skills
-      skills:
-        RMCSkillConstruction: 1
-        RMCSkillMedical: 1
-        RMCSkillEndurance: 2
-        RMCSkillCqc: 1
-        RMCSkillFirearms: 2
-        RMCSkillPolice: 0 # RMC14
-        RMCSkillFireman: 2
-        RMCSkillVehicles: 1
+      preset: RMCSkillPresetSurvivorGoon
     - type: RMCSurvivor
     - type: MotionDetectorTracked
     - type: NpcFactionMember
@@ -28,22 +23,28 @@
       - Civilian
     - type: IntelRescueSurvivorObjective
     - type: RMCAllowSuitStorage
-  useLoadoutOfJob: CMSurvivorSecurity # for inheritance
+    - type: TacticalMapIcon
+      icon:
+        sprite: /Textures/_RMC14/Interface/map_blips/We-Ya/goon.rsi
+        state: goon_standard
+      background:
+        sprite: /Textures/_RMC14/Interface/map_blips/We-Ya/backgrounds.rsi
+        state: background_goon
 
 - type: startingGear
   id: RMCGearSurvivorGoon
   equipment:
-    id: RMCIDCardPMC
+    id: RMCIDCardWeYaCorporateSecurity
     ears: RMCHeadsetDistressWeYa
     jumpsuit: RMCJumpsuitVeteranPMCCorporate
     outerClothing: CMArmorM4PMCCorporate
     gloves: RMCHandsVeteran
     head: ArmorHelmetPMCCorporate
     shoes: RMCBootsPMCFilled
-    back: RMCSatchelLightpack
-    belt: CMM77BeltFilled # TODO RMC14: PMC re-sprite
-    suitstorage: RMCWeaponRifleM54CWhite
-    pocket1: RMCPouchSurvivalFill
+    back: RMCSatchelLightpackWeYa
+    belt: RMCM77BeltPMCFilled
+    suitstorage: RMCWeaponRifleM54CWhiteNoLock
+    pocket1: RMCPouchSurvivalBlackFilled
     pocket2: RMCPouchFirstAidPMCFill
   storage:
     back:

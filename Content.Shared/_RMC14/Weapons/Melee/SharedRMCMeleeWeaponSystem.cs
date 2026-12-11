@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Numerics;
 using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.Marines.Skills;
@@ -7,6 +7,7 @@ using Content.Shared.ActionBlocker;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Item.ItemToggle;
 using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
@@ -15,20 +16,22 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using Content.Shared._RMC14.Tackle;
 
 namespace Content.Shared._RMC14.Weapons.Melee;
 
-public abstract class SharedRMCMeleeWeaponSystem : EntitySystem
+public abstract partial class SharedRMCMeleeWeaponSystem : EntitySystem
 {
-    [Dependency] private readonly ActionBlockerSystem _blocker = default!;
-    [Dependency] private readonly SharedMeleeWeaponSystem _melee = default!;
-    [Dependency] private readonly INetConfigurationManager _netConfig = default!;
-    [Dependency] private readonly SkillsSystem _skills = default!;
-    [Dependency] private readonly SharedStunSystem _stun = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly EntityWhitelistSystem _whitelist = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private SharedMeleeWeaponSystem _melee = default!;
+    [Dependency] private INetConfigurationManager _netConfig = default!;
+    [Dependency] private SkillsSystem _skills = default!;
+    [Dependency] private SharedStunSystem _stun = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private ItemToggleSystem _itemToggle = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
 
     private EntityQuery<MeleeWeaponComponent> _meleeWeaponQuery;
     private EntityQuery<XenoComponent> _xenoQuery;
@@ -67,6 +70,9 @@ public abstract class SharedRMCMeleeWeaponSystem : EntitySystem
             return;
         }
 
+        if (TryComp<RMCMeleeUserCooldownComponent>(ent, out var userCooldown))
+            userCooldown.NextAttack = _timing.CurTime;
+
         ent.Comp.OriginalTime = weapon.NextAttack;
         weapon.NextAttack = _timing.CurTime;
         Dirty(ent, weapon);
@@ -76,6 +82,9 @@ public abstract class SharedRMCMeleeWeaponSystem : EntitySystem
     private void OnStunOnHitMeleeHit(Entity<StunOnHitComponent> ent, ref MeleeHitEvent args)
     {
         if (!args.IsHit)
+            return;
+
+        if (!_itemToggle.IsActivated(ent.Owner))
             return;
 
         foreach (var hit in args.HitEntities)
@@ -205,7 +214,12 @@ public abstract class SharedRMCMeleeWeaponSystem : EntitySystem
             return;
 
         if (disarm)
-            weapon.NextAttack = reset.OriginalTime;
+        {
+            var ev = new BlockDisarmResetEvent();
+            RaiseLocalEvent(weaponUid, ref ev);
+            if (!ev.Cancelled)
+                weapon.NextAttack = reset.OriginalTime;
+        }
 
         RemComp<MeleeResetComponent>(weaponUid);
         Dirty(weaponUid, weapon);
@@ -229,9 +243,11 @@ public abstract class SharedRMCMeleeWeaponSystem : EntitySystem
     /// <param name="attack">The <see cref="AttackEvent"/></param>
     /// <param name="newAttack">The new <see cref="AttackEvent"/></param>
     /// <param name="range">The range of the attack</param>
-    /// <returns>True if the attack hasn't been modified, or if it is modified and still valid</returns>
-    public bool AttemptOverrideAttack(EntityUid target, Entity<MeleeWeaponComponent> weapon, EntityUid user, AttackEvent attack, out AttackEvent newAttack, float range = 1.5f)
+    /// <param name="canceled">Whether the modified attack should be canceled</param>
+    /// <returns>True if the attack is modified and still valid, false if the attack is not modified or the modified attack fails</returns>
+    public bool AttemptOverrideAttack(EntityUid target, Entity<MeleeWeaponComponent> weapon, EntityUid user, AttackEvent attack, out AttackEvent newAttack, out bool canceled, float range = 1.5f)
     {
+        canceled = false;
         var targetPosition = _transform.GetMoverCoordinates(target).Position;
         var userPosition = _transform.GetMoverCoordinates(user).Position;
         var entities = GetNetEntityList(_melee.ArcRayCast(userPosition,
@@ -254,11 +270,14 @@ public abstract class SharedRMCMeleeWeaponSystem : EntitySystem
 
         // The attack hasn't been modified.
         if (attack == newAttack)
-            return true;
+            return false;
 
         // The new target is the weapon being used for the attack.
         if (meleeEv.Weapon == meleeEv.Target)
+        {
+            canceled = true;
             return false;
+        }
 
         var disarm = newAttack switch
         {
@@ -268,9 +287,19 @@ public abstract class SharedRMCMeleeWeaponSystem : EntitySystem
 
         // The new target is unable to be attacked by the user.
         if (!_blocker.CanAttack(user, GetEntity(meleeEv.Target), weapon, disarm))
+        {
+            canceled = true;
             return false;
+        }
 
         return true;
+    }
+
+    public bool TryOverrideHit(EntityUid user, EntityUid target)
+    {
+        var ev = new RMCMeleeHitOverrideEvent(user);
+        RaiseLocalEvent(target, ref ev);
+        return ev.Handled;
     }
 
     public float GetUserLightAttackRange(EntityUid user, EntityUid? target, MeleeWeaponComponent melee)
@@ -279,4 +308,14 @@ public abstract class SharedRMCMeleeWeaponSystem : EntitySystem
         RaiseLocalEvent(user, ref ev);
         return ev.Range;
     }
+    
+    public float GetUserDisarmRange(EntityUid user, EntityUid? target, MeleeWeaponComponent melee)
+    {
+        var ev = new RMCDisarmUserGetRangeEvent(target, melee.Range);
+        RaiseLocalEvent(user, ref ev);
+        return ev.Range;
+    }
 }
+
+[ByRefEvent]
+public record struct BlockDisarmResetEvent(bool Cancelled = false);

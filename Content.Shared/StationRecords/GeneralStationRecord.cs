@@ -1,3 +1,4 @@
+using Color = Robust.Shared.Maths.Color;
 using Robust.Shared.Enums;
 using Robust.Shared.Serialization;
 
@@ -6,8 +7,9 @@ namespace Content.Shared.StationRecords;
 /// <summary>
 ///     General station record. Indicates the crewmember's name and job.
 /// </summary>
+[DataDefinition]
 [Serializable, NetSerializable]
-public sealed record GeneralStationRecord
+public sealed partial record GeneralStationRecord
 {
     /// <summary>
     ///     Name tied to this station record.
@@ -41,6 +43,12 @@ public sealed record GeneralStationRecord
     /// </summary>
     [DataField]
     public string? Squad;
+
+    /// <summary>
+    ///     RMC - Squad color of the marine, if applicable.
+    /// </summary>
+    [DataField]
+    public Color? SquadColor;
 
     /// <summary>
     ///     Species tied to this station record.

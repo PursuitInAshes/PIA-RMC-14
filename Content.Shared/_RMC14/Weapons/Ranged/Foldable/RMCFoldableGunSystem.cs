@@ -7,15 +7,18 @@ using Content.Shared.DoAfter;
 using Robust.Shared.Audio.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Clothing;
+using Content.Shared.Clothing.Components;
+using Content.Shared.Sprite;
 
 namespace Content.Shared._RMC14.Weapons.Ranged.Foldable;
 
-public sealed class RMCFoldableGunSystem : EntitySystem
+public sealed partial class RMCFoldableGunSystem : EntitySystem
 {
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
 
     public override void Initialize()
     {
@@ -85,13 +88,22 @@ public sealed class RMCFoldableGunSystem : EntitySystem
         if (_hands.GetActiveHand(user) is not { } handToUse)
             return;
 
+        // Remove old entity first
+        _hands.TryDrop(user, ent.Owner, checkActionBlocker: false);
+
+        // Spawn the new entity
         var newEntity = PredictedSpawnNextToOrDrop(ent.Comp.FoldedEntity, user);
-        _hands.TryForcePickup(newEntity, user, handToUse, checkActionBlocker: false);
+
+        // Try to pickup in the same hand, if it fails, try any hand
+        if (!_hands.TryForcePickup(newEntity, user, handToUse, checkActionBlocker: false))
+        {
+            _hands.TryPickupAnyHand(user, newEntity);
+        }
 
         _popup.PopupPredicted(selfText, othersText, user, user);
         _audio.PlayPredicted(ent.Comp.ToggleFoldSound, user, user);
 
-        PredictedQueueDel(ent.Owner);
+        QueueDel(ent.Owner);
 
         args.Handled = true;
     }

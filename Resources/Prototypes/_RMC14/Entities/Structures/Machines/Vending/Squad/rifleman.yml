@@ -3,7 +3,7 @@
 - type: entity
   parent: ColMarTechBase
   id: ColMarTechEquipment
-  name: ColMarTech automated marine equipment rack
+  name: ASRS marine equipment rack
   description: An automated rack hooked up to a colossal storage of Marine Rifleman standard-issue equipment.
   components:
   - type: AccessReader
@@ -12,6 +12,7 @@
   - type: Sprite
     sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/equipment.rsi
   - type: CMAutomatedVendor
+    pointsType: RFNVenderPoints
     sections:
     - name: Standard Equipment
       takeAll: CMStandard
@@ -23,6 +24,8 @@
     - name: Armor
       choices: { CMArmour: 1 }
       entries:
+      - id: RMCArmorVestSquad
+        name: armor vest
       - id: RMCArmorM3LightVariants
         name: light armor
       - id: RMCArmorM3MediumVariants
@@ -30,13 +33,14 @@
         recommended: true
       - id: RMCArmorM3HeavyVariants
         name: heavy armor
-      - id: RMCArmorVestRifleman
     - name: Backpack
       choices: { CMBackpack: 1 }
       entries:
       - id: CMBackpackMarine
+        replaceSlot: back
         name: backpack
       - id: CMSatchelMarine
+        replaceSlot: back
         name: satchel
         recommended: true
       - id: RMCScabbardShotgun
@@ -110,8 +114,8 @@
         points: 20
       - id: RMCPacketGrenadeIncendiaryFilled
         points: 20
-    #- id: CMM40HPDPPhosphorusPacket3
-    #  points: 20
+      - id: RMCPacketGrenadeWhitePhosphorusFilled
+        points: 20
       - id: RMCPacketGrenadeSmokeFilled
         points: 10
       - id: RMCPacketGrenadeM74AGMFFilled
@@ -122,18 +126,14 @@
         points: 10
       - id: RMCPacketGrenadeM74AGMSHornetFilled
         points: 15
-    #- id: CMM20MineBox4
-    #  points: 20
+      - id: RMCBoxClaymoreMineFilled
+        points: 20
     - name: Primary Ammunition
       entries:
       - id: CMMagazineRifleM4SPRAP
         points: 10
       - id: CMMagazineRifleM4SPRExt
         points: 10
-      - id: RMCMagazinePistolM13AP
-        points: 6
-      - id: RMCMagazinePistolM13ExtAP
-        points: 8
       - id: CMMagazineSMGM63AP
         points: 10
       - id: CMMagazineSMGM63Ext
@@ -146,8 +146,8 @@
       entries:
       - id: RMCMagazinePistolM13Ext
         points: 6
-      #- id: M44 Heavy Speedloader
-      #  points: 10
+      - id: RMCSpeedLoader44Heavy
+        points: 10
       - id: RMCSpeedLoader44Marksman
         points: 10
       - id: RMCMagazinePistolM1984HP
@@ -193,13 +193,14 @@
         name: machete pouch (Full)
         points: 15
       - id: RMCBackpackRTO
+        replaceSlot: back
         points: 15
       - id: RMCPouchFuelTank
         points: 5
       - id: RMCWeldingGoggles
         points: 5
-    #- id: CMSlingPouch
-    #  points: 15
+      - id: RMCPouchSling
+        points: 15
       - id: RMCPouchGeneralLarge
         points: 15
     - name: Utilities
@@ -216,6 +217,8 @@
         points: 15
       - id: RMCWhistle
         points: 5
+      - id: RMCGlassesMedicalHUDGlassesOld
+        points: 15
     - name: Binoculars
       entries:
       - id: RMCBinoculars
@@ -245,4 +248,6 @@
       - id: CMEncryptionKeyJTAC
         points: 5
       - id: CMEncryptionKeyRequisition
+        points: 5
+      - id: CMEncryptionKeyMedical
         points: 5

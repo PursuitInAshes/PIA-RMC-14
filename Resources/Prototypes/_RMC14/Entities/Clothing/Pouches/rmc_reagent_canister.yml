@@ -14,9 +14,12 @@
       map: [ "closedLayer" ]
     - state: loaded
       map: [ "loaded" ]
-    - state: reagent
-      map: [ "enum.SolutionContainerStoreVisuals.Base" ]
+    - state: pressurized_reagent_canister4
+      map: [ "enum.SolutionContainerLayers.Fill" ]
       visible: false
+    - state: glass
+      map: [ "glass" ]
+      color: "#FFFFFF40"
   - type: Storage
     whitelist:
       tags:
@@ -33,6 +36,7 @@
       pressurized_reagent_canister:
         name: Canister
         startingItem: RMCPressurizedCanister
+        priority: 1
         whitelist:
           tags:
           - PressurizedCanister
@@ -43,15 +47,38 @@
         whitelist:
           tags:
           - PressurizedCanister
+      glass:
+        whitelist:
+          tags:
+          - PressurizedCanister
   - type: RMCStorageEjectHand
     state: Last
   - type: RMCRefillSolutionOnStore
   - type: RMCRefillSolutionFromContainerOnStore
     canFlush: true
+  - type: ReagentExaminationRequiresSkill
+    containerId: pressurized_reagent_canister
+    noContainerExamine: rmc-reagent-pouch-no-canister
+    unskilledExamine: rmc-reagent-pouch-unskilled
+    skilledExamineContains: rmc-reagent-pouch-examine-contains
+    skilledExamineNone: rmc-reagent-pouch-examine-empty
+    skills:
+      RMCSkillMedical: 1
   - type: Appearance
   - type: CMStorageVisualizer
     storageClosed: closedLayer
     storageOpen: openLayer
+  - type: PhysicalComposition
+    materialComposition: # Generates glass if canister is ejected and recycled. Parity behavior btw.
+      CMGlass: 2000 # +0.4 glass -0.25 plastic sheets.
+      RMCPlastic: 2000
+  - type: StaticPrice
+    price: 24
+  - type: RMCConnectedContainer
+    containerId: pressurized_reagent_canister
+  - type: SolutionContainerVisuals
+    maxFillLevels: 4
+    fillBaseName: pressurized_reagent_canister
 
 - type: entity
   parent: RMCPouchReagentCanister
@@ -66,6 +93,7 @@
       pressurized_reagent_canister:
         name: Canister
         startingItem: RMCPressurizedCanisterBicaridine
+        priority: 1
         whitelist:
           tags:
           - PressurizedCanister
@@ -84,6 +112,7 @@
       pressurized_reagent_canister:
         name: Canister
         startingItem: RMCPressurizedCanisterKelotane
+        priority: 1
         whitelist:
           tags:
           - PressurizedCanister
@@ -102,6 +131,7 @@
       pressurized_reagent_canister:
         name: Canister
         startingItem: RMCPressurizedCanisterTricordrazineRevival
+        priority: 1
         whitelist:
           tags:
           - PressurizedCanister
@@ -120,6 +150,7 @@
       pressurized_reagent_canister:
         name: Canister
         startingItem: RMCPressurizedCanisterTricordrazine
+        priority: 1
         whitelist:
           tags:
           - PressurizedCanister
@@ -138,6 +169,7 @@
       pressurized_reagent_canister:
         name: Canister
         startingItem: RMCPressurizedCanisterMeraBic
+        priority: 1
         whitelist:
           tags:
           - PressurizedCanister
@@ -156,6 +188,7 @@
       pressurized_reagent_canister:
         name: Canister
         startingItem: RMCPressurizedCanisterKeloDerm
+        priority: 1
         whitelist:
           tags:
           - PressurizedCanister

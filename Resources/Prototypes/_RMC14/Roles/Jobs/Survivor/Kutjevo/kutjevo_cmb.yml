@@ -6,21 +6,22 @@
   startingGear: RMCGearSurvivorKutjevoCMBDeputy
   hasIcon: true
   icon: RMCJobIconBureauDeputy
-  spawnMenuRoleName: Kutjevo CMB Deputy (Kutjevo Survivor)
+  spawnMenuRoleName: CMB Deputy (Kutjevo Survivor)
+  ranks:
+    RMCRankCMBCorporal:
+    - !type:RoleTimeRequirement
+      role: CMJobSurvivorSecurity
+      time: 630000 # 175 hours
+    RMCRankCMBSeniorDeputy:
+    - !type:RoleTimeRequirement
+      role: CMJobSurvivorSecurity
+      time: 252000 # 70 hours
+    RMCRankCMBDeputy: []
   special:
   - !type:AddComponentSpecial
     components:
     - type: Skills
-      skills:
-        RMCSkillEngineer: 1
-        RMCSkillMeleeWeapons: 1
-        RMCSkillConstruction: 1
-        RMCSkillMedical: 1
-        RMCSkillEndurance: 2
-        RMCSkillCqc: 2
-        RMCSkillFirearms: 1
-        RMCSkillPolice: 0 # RMC14
-        RMCSkillFireman: 2
+      preset: RMCSkillPresetSurvivorMarshal
     - type: RMCSurvivor
     - type: MotionDetectorTracked
     - type: NpcFactionMember
@@ -33,10 +34,10 @@
       preset: RMCGearSurvivorPresetKutjevoCMBDeputy
     - type: TacticalMapIcon
       icon:
-        sprite: /Textures/_RMC14/Interface/map_blips.rsi
+        sprite: /Textures/_RMC14/Interface/map_blips/CMB.rsi
         state: deputy
       background:
-        sprite: /Textures/_RMC14/Interface/map_blips.rsi
+        sprite: /Textures/_RMC14/Interface/map_blips/CMB.rsi
         state: background_cmb
   useLoadoutOfJob: CMSurvivorSecurity # for inheritance
 

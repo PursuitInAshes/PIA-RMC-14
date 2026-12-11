@@ -12,13 +12,13 @@ using Robust.Shared.Utility;
 namespace Content.Shared.Foldable;
 
 // TODO: This system could arguably be refactored into a general state system, as it is being utilized for a lot of different objects with various needs.
-public sealed class FoldableSystem : EntitySystem
+public sealed partial class FoldableSystem : EntitySystem
 {
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedBuckleSystem _buckle = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly AnchorableSystem _anchorable = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedBuckleSystem _buckle = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private AnchorableSystem _anchorable = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
 
     public override void Initialize()
     {
@@ -27,7 +27,7 @@ public sealed class FoldableSystem : EntitySystem
         SubscribeLocalEvent<FoldableComponent, GetVerbsEvent<AlternativeVerb>>(AddFoldVerb);
         SubscribeLocalEvent<FoldableComponent, AfterAutoHandleStateEvent>(OnHandleState);
 
-        SubscribeLocalEvent<FoldableComponent, ComponentInit>(OnFoldableInit);
+        SubscribeLocalEvent<FoldableComponent, MapInitEvent>(OnFoldableInit);
         SubscribeLocalEvent<FoldableComponent, ContainerGettingInsertedAttemptEvent>(OnInsertEvent);
         SubscribeLocalEvent<FoldableComponent, StorageOpenAttemptEvent>(OnFoldableOpenAttempt);
         SubscribeLocalEvent<FoldableComponent, EntityStorageInsertedIntoAttemptEvent>(OnEntityStorageAttemptInsert);
@@ -40,7 +40,7 @@ public sealed class FoldableSystem : EntitySystem
         SetFolded(uid, component, component.IsFolded);
     }
 
-    private void OnFoldableInit(EntityUid uid, FoldableComponent component, ComponentInit args)
+    private void OnFoldableInit(EntityUid uid, FoldableComponent component, MapInitEvent args) // RMC14
     {
         SetFolded(uid, component, component.IsFolded);
     }
@@ -83,7 +83,10 @@ public sealed class FoldableSystem : EntitySystem
         component.IsFolded = folded;
         Dirty(uid, component);
         _appearance.SetData(uid, FoldedVisuals.State, folded);
-        _buckle.StrapSetEnabled(uid, !component.IsFolded);
+
+        //RMC14
+        if (component.EnableStrapOnUnfold)
+            _buckle.StrapSetEnabled(uid, !component.IsFolded);
 
         var ev = new FoldedEvent(folded);
         RaiseLocalEvent(uid, ref ev);
@@ -118,7 +121,11 @@ public sealed class FoldableSystem : EntitySystem
             return false;
 
         if (!TryComp(uid, out PhysicsComponent? body) ||
-            !_anchorable.TileFree(Transform(uid).Coordinates, body))
+            !_anchorable.TileFree(Transform(uid).Coordinates, body, uid)) //RMC14
+            return false;
+
+        // RMC14
+        if (fold.IsLocked)
             return false;
 
         var ev = new FoldAttemptEvent(fold);
@@ -146,6 +153,10 @@ public sealed class FoldableSystem : EntitySystem
     private void AddFoldVerb(EntityUid uid, FoldableComponent component, GetVerbsEvent<AlternativeVerb> args)
     {
         if (!args.CanAccess || !args.CanInteract || args.Hands == null)
+            return;
+
+        //RMC14
+        if (component.IsLocked)
             return;
 
         AlternativeVerb verb = new()

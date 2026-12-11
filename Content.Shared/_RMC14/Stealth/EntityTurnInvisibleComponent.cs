@@ -1,14 +1,12 @@
-﻿using Robust.Shared.GameStates;
+using Robust.Shared.GameStates;
 
 namespace Content.Shared._RMC14.Stealth;
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class EntityTurnInvisibleComponent : Component
 {
-    public bool Enabled;
-
     [DataField, AutoNetworkedField]
-    public float Opacity = 1f;
+    public bool Enabled;
 
     [DataField, AutoNetworkedField]
     public bool RestrictWeapons;

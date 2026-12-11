@@ -56,40 +56,49 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 using Timer = Robust.Shared.Timing.Timer;
+using Content.Shared.Damage.Prototypes;
+using Content.Server._RMC14.Damage;
 
 namespace Content.Server.Administration.Systems;
 
 public sealed partial class AdminVerbSystem
 {
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly BloodstreamSystem _bloodstreamSystem = default!;
-    [Dependency] private readonly BodySystem _bodySystem = default!;
-    [Dependency] private readonly CreamPieSystem _creamPieSystem = default!;
-    [Dependency] private readonly ElectrocutionSystem _electrocutionSystem = default!;
-    [Dependency] private readonly EntityStorageSystem _entityStorageSystem = default!;
-    [Dependency] private readonly ExplosionSystem _explosionSystem = default!;
-    [Dependency] private readonly FixtureSystem _fixtures = default!;
-    [Dependency] private readonly FlammableSystem _flammableSystem = default!;
-    [Dependency] private readonly GhostKickManager _ghostKickManager = default!;
-    [Dependency] private readonly SharedGodmodeSystem _sharedGodmodeSystem = default!;
-    [Dependency] private readonly InventorySystem _inventorySystem = default!;
-    [Dependency] private readonly MovementSpeedModifierSystem _movementSpeedModifierSystem = default!;
-    [Dependency] private readonly PolymorphSystem _polymorphSystem = default!;
-    [Dependency] private readonly MobThresholdSystem _mobThresholdSystem = default!;
-    [Dependency] private readonly PopupSystem _popupSystem = default!;
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly TabletopSystem _tabletopSystem = default!;
-    [Dependency] private readonly VomitSystem _vomitSystem = default!;
-    [Dependency] private readonly WeldableSystem _weldableSystem = default!;
-    [Dependency] private readonly SharedContentEyeSystem _eyeSystem = default!;
-    [Dependency] private readonly SharedTransformSystem _transformSystem = default!;
-    [Dependency] private readonly SuperBonkSystem _superBonkSystem = default!;
-    [Dependency] private readonly SlipperySystem _slipperySystem = default!;
-    [Dependency] private readonly SharedXenoParasiteSystem _xenoParasite = default!;
-    [Dependency] private readonly RandomHumanoidSystem _randomHumanoid = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private BloodstreamSystem _bloodstreamSystem = default!;
+    [Dependency] private BodySystem _bodySystem = default!;
+    [Dependency] private CreamPieSystem _creamPieSystem = default!;
+    [Dependency] private ElectrocutionSystem _electrocutionSystem = default!;
+    [Dependency] private EntityStorageSystem _entityStorageSystem = default!;
+    [Dependency] private ExplosionSystem _explosionSystem = default!;
+    [Dependency] private FixtureSystem _fixtures = default!;
+    [Dependency] private FlammableSystem _flammableSystem = default!;
+    [Dependency] private GhostKickManager _ghostKickManager = default!;
+    [Dependency] private SharedGodmodeSystem _sharedGodmodeSystem = default!;
+    [Dependency] private InventorySystem _inventorySystem = default!;
+    [Dependency] private MovementSpeedModifierSystem _movementSpeedModifierSystem = default!;
+    [Dependency] private PolymorphSystem _polymorphSystem = default!;
+    [Dependency] private MobThresholdSystem _mobThresholdSystem = default!;
+    [Dependency] private PopupSystem _popupSystem = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private TabletopSystem _tabletopSystem = default!;
+    [Dependency] private VomitSystem _vomitSystem = default!;
+    [Dependency] private WeldableSystem _weldableSystem = default!;
+    [Dependency] private SharedContentEyeSystem _eyeSystem = default!;
+    [Dependency] private SharedTransformSystem _transformSystem = default!;
+    [Dependency] private SuperBonkSystem _superBonkSystem = default!;
+    [Dependency] private SlipperySystem _slipperySystem = default!;
+    //RMC-14
+    [Dependency] private SharedXenoParasiteSystem _xenoParasite = default!;
+    [Dependency] private RandomHumanoidSystem _randomHumanoid = default!;
+    [Dependency] private MobStateSystem _mobstate = default!;
+    [Dependency] private RMCDamageableSystem _rmcdamage = default!;
+    [Dependency] private DamageableSystem _damage = default!;
 
     private static readonly EntProtoId MouseProto = "CMMobMouse";
     private static readonly ProtoId<RandomHumanoidSettingsPrototype> RiflemanProto = "RMCUnassignedRifleman";
+
+    private static readonly ProtoId<DamageGroupPrototype> CriticalDamage = "Brute";
+    //RMC-14
 
     // All smite verbs have names so invokeverb works.
     private void AddSmiteVerbs(GetVerbsEvent<Verb> args)
@@ -144,7 +153,7 @@ public sealed partial class AdminVerbSystem
                 _popupSystem.PopupCoordinates(
                     Loc.GetString("admin-smite-chess-others", ("name", args.Target)), xform.Coordinates,
                     Filter.PvsExcept(args.Target), true, PopupType.MediumCaution);
-                var board = Spawn("ChessBoard", xform.Coordinates);
+                var board = SpawnAttachedTo("ChessBoard", xform.Coordinates);
                 var session = _tabletopSystem.EnsureSession(Comp<TabletopGameComponent>(board));
                 _transformSystem.SetMapCoordinates(args.Target, session.Position);
                 _transformSystem.SetWorldRotationNoLerp((args.Target, xform), Angle.Zero);
@@ -547,7 +556,7 @@ public sealed partial class AdminVerbSystem
                 Icon = new SpriteSpecifier.Rsi(new ("/Textures/Clothing/Head/Hats/catears.rsi"), "icon"),
                 Act = () =>
                 {
-                    var ears = Spawn("ClothingHeadHatCatEars", Transform(args.Target).Coordinates);
+                    var ears = SpawnAttachedTo("ClothingHeadHatCatEars", Transform(args.Target).Coordinates);
                     EnsureComp<UnremoveableComponent>(ears);
                     _inventorySystem.TryUnequip(args.Target, "head", true, true, false, inventory);
                     _inventorySystem.TryEquip(args.Target, ears, "head", true, true, false, inventory);
@@ -634,7 +643,7 @@ public sealed partial class AdminVerbSystem
             Act = () =>
             {
                 QueueDel(args.Target);
-                Spawn("Ash", Transform(args.Target).Coordinates);
+                SpawnAttachedTo("Ash", Transform(args.Target).Coordinates);
                 _popupSystem.PopupEntity(Loc.GetString("admin-smite-turned-ash-other", ("name", args.Target)), args.Target, PopupType.LargeCaution);
             },
             Impact = LogImpact.Extreme,
@@ -714,7 +723,7 @@ public sealed partial class AdminVerbSystem
             Act = () =>
             {
                 var xform = Transform(args.Target);
-                var locker = Spawn("ClosetMaintenance", xform.Coordinates);
+                var locker = SpawnAttachedTo("ClosetMaintenance", xform.Coordinates);
                 if (TryComp<EntityStorageComponent>(locker, out var storage))
                 {
                     _entityStorageSystem.ToggleOpen(args.Target, locker, storage);
@@ -933,7 +942,7 @@ public sealed partial class AdminVerbSystem
             Message = string.Join(": ", omniaccentName, Loc.GetString("admin-smite-omni-accent-description"))
         };
         args.Verbs.Add(omniaccent);
-
+        //RMC-14
         Verb chestburst = new()
         {
             Text = "Chestburst into larva",
@@ -983,5 +992,102 @@ public sealed partial class AdminVerbSystem
             Message = "Chestburst into rifleman",
         };
         args.Verbs.Add(chestburstRifleman);
+
+        Verb forceCritical1 = new()
+        {
+            Text = "Force into critical state (100% Critical Health)",
+            Category = VerbCategory.Smite,
+            Icon = new SpriteSpecifier.Rsi(new ResPath("/Textures/_RMC14/Interface/health_hud.rsi"), "huddeaddefib"),
+            Act = () =>
+            {
+                Crit(args.Target, 1.0);
+            },
+            Impact = LogImpact.Extreme,
+            Message = "Forces mob into critical, no matter what its state before was, at 100% of critical health",
+        };
+        args.Verbs.Add(forceCritical1);
+
+        Verb forceCritical2 = new()
+        {
+            Text = "Force into critical state (75% Critical Health)",
+            Category = VerbCategory.Smite,
+            Icon = new SpriteSpecifier.Rsi(new ResPath("/Textures/_RMC14/Interface/health_hud.rsi"), "huddeadclose"),
+            Act = () =>
+            {
+                Crit(args.Target, 0.75);
+            },
+            Impact = LogImpact.Extreme,
+            Message = "Forces mob into critical, no matter what its state before was, at 75% of critical health",
+        };
+        args.Verbs.Add(forceCritical2);
+
+        Verb forceCritical3 = new()
+        {
+            Text = "Force into critical state (50% Critical Health)",
+            Category = VerbCategory.Smite,
+            Icon = new SpriteSpecifier.Rsi(new ResPath("/Textures/_RMC14/Interface/health_hud.rsi"), "huddeadalmost"),
+            Act = () =>
+            {
+                Crit(args.Target, 0.50);
+            },
+            Impact = LogImpact.Extreme,
+            Message = "Forces mob into critical, no matter what its state before was, at 50% of critical health",
+        };
+        args.Verbs.Add(forceCritical3);
+
+        Verb forceCritical4 = new()
+        {
+            Text = "Force into critical state (25% Critical Health)",
+            Category = VerbCategory.Smite,
+            Icon = new SpriteSpecifier.Rsi(new ResPath("/Textures/_RMC14/Interface/health_hud.rsi"), "huddeaddnr"),
+            Act = () =>
+            {
+                Crit(args.Target, 0.25);
+            },
+            Impact = LogImpact.Extreme,
+            Message = "Forces mob into critical, no matter what its state before was, at 25% of critical health",
+        };
+        args.Verbs.Add(forceCritical4);
     }
+
+    private void Crit(EntityUid target, double criticalThresholdPercent)
+    {
+        if (!TryComp<DamageableComponent>(target, out var damage))
+            return;
+
+        if (!_mobThresholdSystem.TryGetIncapThreshold(target, out var threshold) || !_mobThresholdSystem.TryGetDeadThreshold(target, out var dead))
+            return;
+
+        var desiredThreshold = (threshold * criticalThresholdPercent) + (dead * (1 - criticalThresholdPercent));
+
+        if (!TryComp<MobStateComponent>(target, out var state))
+            return;
+
+        if (damage.TotalDamage > desiredThreshold)
+        {
+            //Revive + Heal
+            var heal = damage.TotalDamage.Double() - desiredThreshold.Value.Double();
+
+            if (heal < 0)
+                heal = 0;
+
+            var healing = _rmcdamage.DistributeTypesTotal((target, damage), heal);
+            _damage.TryChangeDamage(target, -healing, true);
+            if (state.CurrentState == MobState.Dead)
+                _mobstate.ChangeMobState(target, MobState.Critical);
+        }
+        else if (damage.TotalDamage < desiredThreshold)
+        {
+            //Just damage
+            var hurt = Math.Max(desiredThreshold.Value.Double() - damage.TotalDamage.Double(), 0);
+
+            if (!_prototypeManager.TryIndex(CriticalDamage, out var damageGroup))
+                return;
+
+            var damager = new DamageSpecifier(damageGroup, hurt);
+
+            var damaging = _damage.TryChangeDamage(target, damager, true);
+        }
+    }
+    //RMC-14
 }

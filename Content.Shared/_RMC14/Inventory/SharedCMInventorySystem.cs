@@ -2,6 +2,7 @@
 using System.Linq;
 using Content.Shared._RMC14.Input;
 using Content.Shared._RMC14.Marines.Skills;
+using Content.Shared._RMC14.Xenonids.Devour;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Containers.ItemSlots;
@@ -25,26 +26,27 @@ using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Input.Binding;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Shared._RMC14.Inventory;
 
-public abstract class SharedCMInventorySystem : EntitySystem
+public abstract partial class SharedCMInventorySystem : EntitySystem
 {
-    [Dependency] private readonly ISharedAdminLogManager _adminLog = default!;
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly ItemSlotsSystem _itemSlots = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedStorageSystem _storage = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly EntityWhitelistSystem _whitelist = default!;
-    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly SharedItemSystem _item = default!;
-    [Dependency] private readonly SkillsSystem _skills = default!;
+    [Dependency] private ISharedAdminLogManager _adminLog = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedStorageSystem _storage = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedItemSystem _item = default!;
+    [Dependency] private SkillsSystem _skills = default!;
 
     private readonly SlotFlags[] _order =
     [
@@ -72,10 +74,12 @@ public abstract class SharedCMInventorySystem : EntitySystem
     ];
 
     private EntityQuery<RMCPickupDroppedItemsComponent> _pickupDroppedItemsQuery;
+    private EntityQuery<TransformComponent> _xformQuery;
 
     public override void Initialize()
     {
         _pickupDroppedItemsQuery = GetEntityQuery<RMCPickupDroppedItemsComponent>();
+        _xformQuery = GetEntityQuery<TransformComponent>();
 
         SubscribeLocalEvent<GunComponent, IsUnholsterableEvent>(AllowUnholster);
         SubscribeLocalEvent<MeleeWeaponComponent, IsUnholsterableEvent>(AllowUnholster);
@@ -172,7 +176,16 @@ public abstract class SharedCMInventorySystem : EntitySystem
         if (ent.Comp.Slot is not { } slot || ent.Comp.Count is not { } count)
             return;
 
-        var itemId = ent.Comp.StartingItem;
+        List<EntProtoId> items = [];
+        if (ent.Comp.StartingItem is { } id)
+        {
+            items = Enumerable.Repeat(id, count).ToList();
+        }
+        else if (ent.Comp.StartingItems is { } idList)
+        {
+            items = idList;
+        }
+
         var slots = EnsureComp<ItemSlotsComponent>(ent);
         var coordinates = Transform(ent).Coordinates;
         for (var i = 0; i < count; i++)
@@ -183,11 +196,12 @@ public abstract class SharedCMInventorySystem : EntitySystem
 
             _itemSlots.AddItemSlot(ent, $"{slot.Name}{n}", copy);
 
-            if (itemId != null)
+            if (items.Count > i)
             {
+                var itemId = items[i];
                 if (copy.ContainerSlot is { } containerSlot)
                 {
-                    var item = Spawn(itemId, coordinates);
+                    var item = SpawnAttachedTo(itemId, coordinates);
                     _container.Insert(item, containerSlot);
                 }
                 else
@@ -346,7 +360,7 @@ public abstract class SharedCMInventorySystem : EntitySystem
 
     protected void TryPickupDroppedItems(EntityUid user)
     {
-        if (!_pickupDroppedItemsQuery.TryComp(user, out var pickupDroppedItems))
+        if (!_pickupDroppedItemsQuery.TryComp(user, out var pickupDroppedItems) || HasComp<DevouredComponent>(user))
             return;
 
         // Sort items by importance
@@ -357,6 +371,12 @@ public abstract class SharedCMInventorySystem : EntitySystem
 
         foreach (var item in sortedItems.Distinct())
         {
+            if (TerminatingOrDeleted(item) || !_xformQuery.HasComp(item))
+            {
+                pickupDroppedItems.DroppedItems.Remove(item);
+                continue;
+            }
+
             if (!_container.IsEntityInContainer(item) && _interaction.InRangeUnobstructed(user, item))
             {
                 if (_hands.TryPickupAnyHand(user, item))
@@ -445,7 +465,7 @@ public abstract class SharedCMInventorySystem : EntitySystem
         return true;
     }
 
-    private bool PickupSlot(EntityUid user, EntityUid holster)
+    private bool PickupSlot(EntityUid user, EntityUid holster, EntityWhitelist? whitelist = null)
     {
         if (!SlotCanInteract(user, holster, out var itemSlots))
             return false;
@@ -453,6 +473,9 @@ public abstract class SharedCMInventorySystem : EntitySystem
         foreach (var slot in itemSlots.Slots.Values.OrderBy(s => s.Priority))
         {
             var item = slot.ContainerSlot?.ContainedEntity;
+            if (item.HasValue && _whitelist.IsWhitelistFail(whitelist, item.Value))
+                continue;
+
             if (_itemSlots.TryEjectToHands(holster, slot, user, true))
             {
                 if (item != null)
@@ -754,7 +777,7 @@ public abstract class SharedCMInventorySystem : EntitySystem
                 return true;
             }
 
-            if (PickupSlot(user, item))
+            if (PickupSlot(user, item, holster.Whitelist))
             {
                 _adminLog.Add(LogType.RMCHolster, $"{ToPrettyString(user)} unholstered {ToPrettyString(item)}");
                 return true;

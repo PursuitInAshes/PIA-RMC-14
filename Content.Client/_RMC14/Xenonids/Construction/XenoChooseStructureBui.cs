@@ -9,9 +9,9 @@ using Robust.Shared.Prototypes;
 namespace Content.Client._RMC14.Xenonids.Construction;
 
 [UsedImplicitly]
-public sealed class XenoChooseStructureBui : BoundUserInterface
+public sealed partial class XenoChooseStructureBui : BoundUserInterface
 {
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
 
     private readonly SpriteSystem _sprite;
     private readonly SharedXenoConstructionSystem _xenoConstruction;
@@ -45,6 +45,7 @@ public sealed class XenoChooseStructureBui : BoundUserInterface
 
                 var control = new XenoChoiceControl();
                 control.Button.ToggleMode = true;
+                control.Button.Mode = 0;
 
                 var displayId = structureId;
                 var displayName = structure.Name;
@@ -110,6 +111,27 @@ public sealed class XenoChooseStructureBui : BoundUserInterface
             _buttons.TryGetValue(choice, out var button))
         {
             button.Button.Pressed = true;
+        }
+    }
+    protected override void UpdateState(BoundUserInterfaceState state)
+    {
+        base.UpdateState(state);
+
+        if (_window == null)
+            return;
+
+        if (state is XenoChooseStructureBuiState s && s.ShowNodeCount)
+        {
+            _window.NodeCountLabel.Visible = true;
+            _window.NodeCountLabel.Text = Loc.GetString(
+                "rmc-xeno-designer-ui-nodes-count",
+                ("count", s.NodeCount),
+                ("max", s.NodeMax));
+        }
+        else
+        {
+            _window.NodeCountLabel.Visible = false;
+            _window.NodeCountLabel.Text = string.Empty;
         }
     }
 }

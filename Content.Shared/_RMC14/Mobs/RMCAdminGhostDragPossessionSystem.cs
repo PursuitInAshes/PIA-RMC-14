@@ -9,12 +9,12 @@ using Content.Shared.Mind;
 
 namespace Content.Shared._RMC14.Mobs;
 
-public sealed class RMCAdminGhostDragPossessionSystem : EntitySystem
+public sealed partial class RMCAdminGhostDragPossessionSystem : EntitySystem
 {
-    [Dependency] private readonly ISharedAdminLogManager _adminLog = default!;
-    [Dependency] private readonly ISharedAdminManager _adminManager = default!;
-    [Dependency] private readonly DialogSystem _dialog = default!;
-    [Dependency] private readonly SharedMindSystem _mind = default!;
+    [Dependency] private ISharedAdminLogManager _adminLog = default!;
+    [Dependency] private ISharedAdminManager _adminManager = default!;
+    [Dependency] private DialogSystem _dialog = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
 
     public override void Initialize()
     {
@@ -32,7 +32,7 @@ public sealed class RMCAdminGhostDragPossessionSystem : EntitySystem
 
     private void OnCanDropDragged(Entity<CMGhostComponent> ent, ref CanDropDraggedEvent args)
     {
-        if (!Exists(ent) || !_adminManager.HasAdminFlag(args.User, AdminFlags.Fun))
+        if (!Exists(ent) || !_adminManager.HasAdminFlag(args.User, AdminFlags.AdminGhost))
             return;
 
         args.CanDrop = true;
@@ -41,7 +41,7 @@ public sealed class RMCAdminGhostDragPossessionSystem : EntitySystem
 
     private void OnCanDropTarget(Entity<CMGhostComponent> ent, ref CanDropTargetEvent args)
     {
-        if (!Exists(ent) || !_adminManager.HasAdminFlag(args.User, AdminFlags.Fun))
+        if (!Exists(ent) || !_adminManager.HasAdminFlag(args.User, AdminFlags.AdminGhost))
             return;
 
         args.CanDrop = true;
@@ -50,7 +50,7 @@ public sealed class RMCAdminGhostDragPossessionSystem : EntitySystem
 
     private void OnGhostDraggedDropped(Entity<CMGhostComponent> ent, ref DragDropDraggedEvent args)
     {
-        if (!Exists(ent) || !_adminManager.HasAdminFlag(args.User, AdminFlags.Fun) || ent.Owner == args.Target)
+        if (!Exists(ent) || !_adminManager.HasAdminFlag(args.User, AdminFlags.AdminGhost) || ent.Owner == args.Target)
             return;
         args.Handled = true;
 

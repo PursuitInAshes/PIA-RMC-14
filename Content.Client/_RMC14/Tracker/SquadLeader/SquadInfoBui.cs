@@ -11,9 +11,9 @@ using Robust.Shared.Utility;
 namespace Content.Client._RMC14.Tracker.SquadLeader;
 
 [UsedImplicitly]
-public sealed class SquadInfoBui : BoundUserInterface
+public sealed partial class SquadInfoBui : BoundUserInterface
 {
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
 
     private SquadInfoWindow? _window;
 
@@ -29,6 +29,12 @@ public sealed class SquadInfoBui : BoundUserInterface
     {
         base.Open();
         _window = this.CreateWindow<SquadInfoWindow>();
+        Refresh();
+    }
+
+    protected override void UpdateState(BoundUserInterfaceState state)
+    {
+        base.UpdateState(state);
         Refresh();
     }
 
@@ -55,7 +61,39 @@ public sealed class SquadInfoBui : BoundUserInterface
         _window.SquadLeaderLabel.Text = squadLeader;
         _window.ChangeTrackerButton.OnPressed += _ => SendPredictedMessage(new SquadLeaderTrackerChangeTrackedMsg());
 
-        _window.FireteamsContainer.DisposeAllChildren();
+        // Get squad objectives from state
+        Dictionary<SquadObjectiveType, string> objectives = new();
+        if (State is SquadLeaderTrackerBoundUserInterfaceState state)
+        {
+            objectives = new Dictionary<SquadObjectiveType, string>(state.Objectives);
+        }
+
+        // Display objectives
+        _window.ObjectivesContainer.RemoveAllChildren();
+        foreach (SquadObjectiveType objectiveType in Enum.GetValues<SquadObjectiveType>())
+        {
+            var objectiveText = objectives.GetValueOrDefault(objectiveType, string.Empty);
+            var objectiveLabel = new RichTextLabel
+            {
+                HorizontalExpand = true
+            };
+
+            var objectiveName = objectiveType switch
+            {
+                SquadObjectiveType.Primary => Loc.GetString("rmc-overwatch-console-objective-primary"),
+                SquadObjectiveType.Secondary => Loc.GetString("rmc-overwatch-console-objective-secondary"),
+                _ => objectiveType.ToString()
+            };
+
+            var displayText = string.IsNullOrWhiteSpace(objectiveText)
+                ? $"{objectiveName}: {Loc.GetString("rmc-squad-info-none")}"
+                : $"{objectiveName}: {FormattedMessage.EscapeText(objectiveText)}";
+
+            objectiveLabel.Text = displayText;
+            _window.ObjectivesContainer.AddChild(objectiveLabel);
+        }
+
+        _window.FireteamsContainer.RemoveAllChildren();
         for (var i = 0; i < tracker.Fireteams.Fireteams.Length; i++)
         {
             var fireteam = tracker.Fireteams.Fireteams[i];

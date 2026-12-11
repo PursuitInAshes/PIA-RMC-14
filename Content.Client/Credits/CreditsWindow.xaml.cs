@@ -26,15 +26,15 @@ namespace Content.Client.Credits;
 [GenerateTypedNameReferences]
 public sealed partial class CreditsWindow : DefaultWindow
 {
-    [Dependency] private readonly IResourceManager _resourceManager = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly ISerializationManager _serialization = default!;
-    [Dependency] private readonly IPrototypeManager _protoManager = default!;
-    [Dependency] private readonly ILocalizationManager _loc = default!;
+    [Dependency] private IResourceManager _resourceManager = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private ISerializationManager _serialization = default!;
+    [Dependency] private IPrototypeManager _protoManager = default!;
+    [Dependency] private ILocalizationManager _loc = default!;
 
     // RMC14
-    [Dependency] private readonly IEntityManager _entities = default!;
-    [Dependency] private readonly LinkAccountManager _linkAccount = default!;
+    [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private LinkAccountManager _linkAccount = default!;
 
     // RMC14
     private static readonly Dictionary<string, int> PatronTierPriority = new()
@@ -101,7 +101,7 @@ public sealed partial class CreditsWindow : DefaultWindow
 
     private async void PopulateAttributions(BoxContainer attributionsContainer, int count)
     {
-        attributionsContainer.DisposeAllChildren();
+        attributionsContainer.RemoveAllChildren();
 
         if (_attributions.Count == 0)
         {
@@ -374,7 +374,9 @@ public sealed partial class CreditsWindow : DefaultWindow
         }
 
         AddSection(Loc.GetString("credits-window-contributors-section-title"), "GitHub.txt");
-        AddSection(Loc.GetString("credits-window-cm-ss13-section-title"), "_RMC14/CM-SS13.txt");
+        AddSection(Loc.GetString("credits-window-boon"), "_RMC14/Boone.txt");  // RMC14
+        AddSection(Loc.GetString("credits-window-avali"), "_RMC14/Avali.txt"); // RMC14
+        AddSection(Loc.GetString("credits-window-cm-ss13-section-title"), "_RMC14/CM-SS13.txt"); // RMC14
         AddSection(Loc.GetString("credits-window-codebases-section-title"), "SpaceStation13.txt");
         AddSection(Loc.GetString("credits-window-original-remake-team-section-title"), "OriginalRemake.txt");
         AddSection(Loc.GetString("credits-window-special-thanks-section-title"), "SpecialThanks.txt", true);

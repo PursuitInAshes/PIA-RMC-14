@@ -1,0 +1,108 @@
+﻿# Keep in sync with:
+# - Resources/Prototypes/_RMC14/Factions/rmc_factions.yml
+# - Content.Shared/_RMC14/Sentry/SharedSentryTargettingSystem.cs
+
+- type: entity
+  id: FactionMarine
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction
+  - type: FactionFrequencies
+    channels:
+    - MarineCommand
+    - MarineMedical
+    - MarineEngineer
+    - MarineMilitaryPolice
+#    - TODO RMC14 sentry
+    - MarineAlpha
+    - MarineBravo
+    - MarineCharlie
+    - MarineDelta
+    - MarineEcho
+    - MarineFoxtrot
+    - MarineRequisition
+    - MarineJTAC
+    - MarineIntel
+    - MarineSOF
+    - WEYA
+
+- type: entity
+  id: FactionSurvivor
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction
+  - type: FactionFrequencies
+    channels:
+    - Colony
+
+- type: entity
+  parent: FactionSurvivor
+  id: FactionCLF
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction
+
+- type: entity
+  id: FactionWeYa
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction
+  - type: FactionFrequencies
+    channels:
+    - Colony
+    - WEYA
+
+- type: entity
+  id: FactionAEGIS
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction
+  - type: FactionFrequencies
+    channels:
+    - Colony
+    - AEGIS
+
+- type: entity
+  id: FactionTSE
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction
+  - type: FactionFrequencies
+    channels:
+    - Colony
+    - TSE
+
+- type: entity
+  id: FactionSPP
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction
+  - type: FactionFrequencies
+    channels:
+    - SPP
+    - SPPCommand
+    - SPPEngi
+    - SPPMed
+    - SPPCCT
+
+- type: entity
+  id: FactionRoyalMarines
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction
+  - type: FactionFrequencies
+    channels:
+    - RoyalMarine
+
+- type: entity
+  id: FactionHalcyon
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction
+
+- type: entity
+  parent: FactionSurvivor
+  id: FactionHEFA
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IFFFaction

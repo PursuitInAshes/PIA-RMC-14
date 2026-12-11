@@ -1,6 +1,5 @@
 using Content.Server._RMC14.Commendations;
 using Content.Server.GameTicking;
-using Content.Shared._RMC14.Commendations;
 using Content.Shared._RMC14.Marines.Dogtags;
 using Content.Shared.Database;
 using System.Linq;
@@ -9,10 +8,10 @@ namespace Content.Server._RMC14.Rules;
 /// <summary>
 /// Contains Misc Functions for round end text appending, so it can be used across gamerules.
 /// </summary>
-public sealed class RMCGameRuleExtrasSystem : EntitySystem
+public sealed partial class RMCGameRuleExtrasSystem : EntitySystem
 {
-    [Dependency] private readonly DogtagsSystem _dogtags = default!;
-    [Dependency] private readonly CommendationSystem _commendation = default!;
+    [Dependency] private DogtagsSystem _dogtags = default!;
+    [Dependency] private CommendationSystem _commendation = default!;
 
     /// <summary>
     /// Shows names from memorials in the round end text. Returns true if there was any fallen listed.
@@ -53,9 +52,8 @@ public sealed class RMCGameRuleExtrasSystem : EntitySystem
             endEvent.AddLine(Loc.GetString("cm-distress-signal-medals"));
             foreach (var award in marineAwards)
             {
-                // TODO RMC14 rank
                 endEvent.AddLine(Loc.GetString("rmc-distress-signal-got-medal", ("receiver", award.Receiver), ("award", award.Name),
-                    ("awardDescription", award.Text)));
+                    ("awardDescription", award.Text), ("giver", award.Giver)));
             }
 
             endEvent.AddLine(string.Empty);

@@ -38,7 +38,7 @@ public sealed partial class MeleeWeaponSystem
         if (!_xformQuery.TryGetComponent(user, out var userXform) || userXform.MapID == MapId.Nullspace)
             return;
 
-        var animationUid = Spawn(animation, userXform.Coordinates);
+        var animationUid = SpawnAttachedTo(animation, userXform.Coordinates);
 
         if (!TryComp<SpriteComponent>(animationUid, out var sprite)
             || !TryComp<WeaponArcVisualsComponent>(animationUid, out var arcComponent))
@@ -228,6 +228,12 @@ public sealed partial class MeleeWeaponSystem
             {
                 var entRotation = TransformSystem.GetWorldRotation(xform);
                 targetPos += entRotation.RotateVec(arcComponent.Offset);
+            }
+            // RMC14
+            if (arcComponent.OriginOffset != null && arcComponent.OriginOffset != Vector2.Zero)
+            {
+                var userRotation = TransformSystem.GetWorldRotation(arcComponent.User.Value);
+                targetPos += userRotation.RotateVec(arcComponent.OriginOffset.Value);
             }
 
             TransformSystem.SetWorldPosition(uid, targetPos);

@@ -1,25 +1,31 @@
 using Content.Shared._RMC14.Areas;
 using Content.Shared._RMC14.Armor;
+using Content.Shared._RMC14.Barricade;
+using Content.Shared._RMC14.Communications;
 using Content.Shared._RMC14.Entrenching;
 using Content.Shared._RMC14.Map;
 using Content.Shared._RMC14.Power;
-using Content.Shared._RMC14.Xenonids.Construction;
+using Content.Shared._RMC14.Xenonids.Announce;
 using Content.Shared._RMC14.Xenonids.Construction.FloorResin;
 using Content.Shared._RMC14.Xenonids.Construction.ResinHole;
 using Content.Shared._RMC14.Xenonids.Construction.Tunnel;
+using Content.Shared._RMC14.Xenonids.Designer;
 using Content.Shared._RMC14.Xenonids.Egg;
 using Content.Shared._RMC14.Xenonids.Hive;
 using Content.Shared._RMC14.Xenonids.Rest;
 using Content.Shared.Climbing.Components;
 using Content.Shared.Coordinates;
-using Content.Shared.Coordinates.Helpers;
+using Content.Shared.Tag;
 using Content.Shared.Damage;
 using Content.Shared.Examine;
+using Content.Shared.GameTicking;
 using Content.Shared.Maps;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Prototypes;
+using Content.Shared.Whitelist;
+using Robust.Shared.Configuration;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -29,55 +35,70 @@ using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
-using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
+using System.Linq;
+using System.Numerics;
+using Content.Shared._RMC14.Vents;
 
 namespace Content.Shared._RMC14.Xenonids.Weeds;
 
-public abstract class SharedXenoWeedsSystem : EntitySystem
+public abstract partial class SharedXenoWeedsSystem : EntitySystem
 {
-    [Dependency] private readonly AreaSystem _area = default!;
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly DamageableSystem _damageable = default!;
-    [Dependency] private readonly IMapManager _map = default!;
-    [Dependency] private readonly SharedMapSystem _mapSystem = default!;
-    [Dependency] private readonly MovementSpeedModifierSystem _movementSpeed = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly RMCMapSystem _rmcMap = default!;
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly ITileDefinitionManager _tile = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly EntityManager _entities = default!;
-    [Dependency] private readonly SharedXenoHiveSystem _hive = default!;
+    [Dependency] private AreaSystem _area = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private IConfigurationManager _config = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private SharedDirectionalAttackBlockSystem _directionBlocker = default!;
+    [Dependency] private EntityWhitelistSystem _entityWhitelist = default!;
+    [Dependency] private SharedGameTicker _gameTicker = default!;
+    [Dependency] private SharedXenoHiveSystem _hive = default!;
+    [Dependency] private SharedMapSystem _mapSystem = default!;
+    [Dependency] private MovementSpeedModifierSystem _movementSpeed = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private RMCMapSystem _rmcMap = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private ITileDefinitionManager _tile = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private EntityManager _entities = default!;
+    [Dependency] private SharedXenoAnnounceSystem _xenoAnnounce = default!;
+    [Dependency] private WeedboundWallSystem _weedboundWall = default!;
+    [Dependency] private DesignerNodeBindingSystem _designerBinding = default!;
+    [Dependency] private TagSystem _tags = default!;
+
+    private static readonly ProtoId<TagPrototype> PlatformTag = "Platform";
 
     private readonly HashSet<EntityUid> _toUpdate = new();
     private readonly HashSet<EntityUid> _intersecting = new();
 
+    protected EntityQuery<HiveMemberComponent> HiveMemberQuery;
+    protected EntityQuery<XenoWeedableComponent> WeedableQuery;
+    protected EntityQuery<XenoWeedsComponent> WeedsQuery;
     private EntityQuery<AffectableByWeedsComponent> _affectedQuery;
-    private EntityQuery<XenoWeedsComponent> _weedsQuery;
     private EntityQuery<ResinSlowdownModifierComponent> _slowResinQuery;
     private EntityQuery<ResinSpeedupModifierComponent> _fastResinQuery;
     private EntityQuery<XenoComponent> _xenoQuery;
     private EntityQuery<BlockWeedsComponent> _blockWeedsQuery;
-    private EntityQuery<HiveMemberComponent> _hiveQuery;
+
 
     public override void Initialize()
     {
+        HiveMemberQuery = GetEntityQuery<HiveMemberComponent>();
+        WeedableQuery = GetEntityQuery<XenoWeedableComponent>();
+        WeedsQuery = GetEntityQuery<XenoWeedsComponent>();
         _affectedQuery = GetEntityQuery<AffectableByWeedsComponent>();
-        _weedsQuery = GetEntityQuery<XenoWeedsComponent>();
         _slowResinQuery = GetEntityQuery<ResinSlowdownModifierComponent>();
         _fastResinQuery = GetEntityQuery<ResinSpeedupModifierComponent>();
         _xenoQuery = GetEntityQuery<XenoComponent>();
         _blockWeedsQuery = GetEntityQuery<BlockWeedsComponent>();
-        _hiveQuery = GetEntityQuery<HiveMemberComponent>();
 
         SubscribeLocalEvent<XenoWeedsComponent, AnchorStateChangedEvent>(OnWeedsAnchorChanged);
         SubscribeLocalEvent<XenoWeedsComponent, ComponentShutdown>(OnModifierShutdown);
+        SubscribeLocalEvent<XenoWeedsComponent, ComponentRemove>(OnWeedsRemove);
         SubscribeLocalEvent<XenoWeedsComponent, EntityTerminatingEvent>(OnWeedsTerminating);
         SubscribeLocalEvent<XenoWeedsComponent, MapInitEvent>(OnWeedsMapInit);
         SubscribeLocalEvent<XenoWeedsComponent, StartCollideEvent>(OnWeedsStartCollide);
@@ -88,6 +109,8 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
         SubscribeLocalEvent<XenoWallWeedsComponent, EntityTerminatingEvent>(OnWallWeedsRemove);
 
         SubscribeLocalEvent<XenoWeedableComponent, AnchorStateChangedEvent>(OnWeedableAnchorStateChanged);
+        SubscribeLocalEvent<XenoWeedableComponent, ComponentRemove>(OnWeedableRemove);
+        SubscribeLocalEvent<XenoWeedableComponent, EntityTerminatingEvent>(OnWeedableRemove);
 
         SubscribeLocalEvent<DamageOffWeedsComponent, MapInitEvent>(OnDamageOffWeedsMapInit);
 
@@ -104,8 +127,6 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
         SubscribeLocalEvent<ResinSpeedupModifierComponent, StartCollideEvent>(OnResinSpeedupStartCollide);
         SubscribeLocalEvent<ResinSpeedupModifierComponent, EndCollideEvent>(OnResinSpeedupEndCollide);
 
-        SubscribeLocalEvent<ReplaceWeedSourceOnWeedingComponent, AfterEntityWeedingEvent>(OnWeedOver);
-
         UpdatesAfter.Add(typeof(SharedPhysicsSystem));
     }
 
@@ -121,7 +142,6 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
         {
             args.PushMarkup(Loc.GetString("rmc-xeno-fruit-weed-boost", ("percent", (int)(weeds.Comp.FruitGrowthMultiplier * 100))));
         }
-
     }
 
     private void OnWeedsAnchorChanged(Entity<XenoWeedsComponent> weeds, ref AnchorStateChangedEvent args)
@@ -140,9 +160,12 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
 
     private void OnWeedsTerminating(Entity<XenoWeedsComponent> ent, ref EntityTerminatingEvent args)
     {
+        _designerBinding.CleanupWeeds(ent.Owner);
+        _weedboundWall.HandleWeedsTerminating(ent.Owner, ent.Comp);
+
         if (!ent.Comp.IsSource)
         {
-            if (_weedsQuery.TryComp(ent.Comp.Source, out var weeds))
+            if (WeedsQuery.TryComp(ent.Comp.Source, out var weeds))
             {
                 weeds.Spread.Remove(ent);
                 Dirty(ent.Comp.Source.Value, weeds);
@@ -150,35 +173,64 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
 
             foreach (var weededEntity in ent.Comp.LocalWeeded)
             {
-                _appearance.SetData(weededEntity, WeededEntityLayers.Layer, false);
+                if (!HasComp<CommunicationsTowerComponent>(weededEntity))
+                    _appearance.SetData(weededEntity, WeededEntityLayers.Layer, false);
+
+                // Clean up any other weed entities spawned by this tile.
+                if (_net.IsServer &&
+                    WeedableQuery.TryComp(weededEntity, out var weedable) &&
+                    Exists(weedable.Entity))
+                {
+                    QueueDel(weedable.Entity);
+                    weedable.Entity = null;
+                    Dirty(weededEntity, weedable);
+                }
             }
 
             return;
         }
 
+        // If this was a source node with "child" weeds, set them all to decay.
         foreach (var spread in ent.Comp.Spread)
         {
             if (TerminatingOrDeleted(spread))
                 continue;
 
-            if (_weedsQuery.TryComp(spread, out var weeds))
+            if (WeedsQuery.TryComp(spread, out var weeds))
             {
                 weeds.Source = null;
                 Dirty(spread, weeds);
             }
 
-            var timed = EnsureComp<TimedDespawnComponent>(spread);
+            var decaying = EnsureComp<XenoWeedsDecayingComponent>(spread);
             var offset = _random.Next(ent.Comp.MinRandomDelete, ent.Comp.MaxRandomDelete);
-            timed.Lifetime = (float) offset.TotalSeconds;
+            decaying.DecayAt = _timing.CurTime + offset;
         }
 
         ent.Comp.Spread.Clear();
         Dirty(ent);
     }
 
+    private void OnWeedsRemove(Entity<XenoWeedsComponent> ent, ref ComponentRemove args)
+    {
+        // ComponentRemove can happen without the entity being deleted (e.g. prototype swaps / admin actions).
+        // Only clear associations in that case; entity deletion should be handled by EntityTerminating to
+        // ensure weedbound structures collapse correctly.
+        if (TerminatingOrDeleted(ent.Owner))
+            return;
+
+        _designerBinding.CleanupWeeds(ent.Owner);
+        _weedboundWall.HandleWeedsShutdown(ent.Owner, ent.Comp);
+    }
+
     private void OnWeedsMapInit(Entity<XenoWeedsComponent> ent, ref MapInitEvent args)
     {
-        foreach (var intersecting in _physics.GetEntitiesIntersectingBody(ent, (int) CollisionGroup.MobLayer))
+        // Weedbound structures register themselves on their own MapInit/Startup.
+        // Only do the expensive rebuild pass if we have serialized runtime bookkeeping to clear.
+        if (ent.Comp.WeedboundStructures.Count > 0)
+            _weedboundWall.RebuildWeedboundForWeeds(ent.Owner);
+
+        foreach (var intersecting in _physics.GetEntitiesIntersectingBody(ent, (int)CollisionGroup.MobLayer))
         {
             if (_affectedQuery.TryComp(intersecting, out var affected) && !affected.OnXenoWeeds)
                 _toUpdate.Add(intersecting);
@@ -201,17 +253,36 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
 
     private void OnWallWeedsRemove<T>(Entity<XenoWallWeedsComponent> ent, ref T args)
     {
-        if (!TryComp(ent.Comp.Weeds, out XenoWeedsComponent? weeds))
+        if (ent.Comp.AttachedTo is not { } parentWall)
             return;
 
-        weeds.Spread.Remove(ent);
-        Dirty(ent.Comp.Weeds.Value, weeds);
+        // Remove the reference to `ent` from the parent wall's `XenoWeedableComponent`.
+        if (WeedableQuery.TryComp(parentWall, out var weedable) && weedable.Entity == ent)
+        {
+            weedable.Entity = null;
+            Dirty(parentWall, weedable);
+        }
+
+        // Remove the parent wall from the source weed tile's `XenoWeedsComponent.LocalWeeded` list.
+        if (WeedsQuery.TryComp(ent.Comp.SourceWeeds, out var weeds) &&
+            weeds.LocalWeeded.Remove(parentWall))
+        {
+            Dirty(ent.Comp.SourceWeeds.Value, weeds);
+        }
     }
 
     private void OnWeedableAnchorStateChanged(Entity<XenoWeedableComponent> weedable, ref AnchorStateChangedEvent args)
     {
         if (_net.IsServer && !args.Anchored)
             QueueDel(weedable.Comp.Entity);
+    }
+
+    private void OnWeedableRemove<T>(Entity<XenoWeedableComponent> weedable, ref T args)
+    {
+        if (_net.IsServer && weedable.Comp.Entity != null)
+        {
+            QueueDel(weedable.Comp.Entity);
+        }
     }
 
     private void OnDamageOffWeedsMapInit(Entity<DamageOffWeedsComponent> damage, ref MapInitEvent args)
@@ -230,7 +301,7 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
         //Checks hive for applying slows now
         //Weed speedup only effects xenos, but slowdown does not hurt hive mems
         //Fast resin speedup only effect xenos, but sticky also doesn't hurt hive mems
-        _hiveQuery.TryComp(ent, out var hive);
+        HiveMemberQuery.TryComp(ent, out var hive);
 
         var anyWeeds = false;
         var anySlowResin = false;
@@ -280,7 +351,7 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
                 continue;
             }
 
-            if (!_weedsQuery.TryComp(contacting, out var weeds))
+            if (!WeedsQuery.TryComp(contacting, out var weeds))
                 continue;
 
             anyWeeds = true;
@@ -339,19 +410,29 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
             _toUpdate.Add(ent);
     }
 
-    public bool HasWeedsNearby(Entity<MapGridComponent> grid, EntityCoordinates coordinates, int range = 5)
+    public IEnumerable<Entity<XenoWeedsComponent>> GetNearbyWeeds(Entity<MapGridComponent> grid, EntityCoordinates coordinates, int range = 5, bool sourceNodes = true)
     {
         var position = _mapSystem.LocalToTile(grid, grid, coordinates);
         var checkArea = new Box2(position.X - range + 1, position.Y - range + 1, position.X + range, position.Y + range);
-        var enumerable = _mapSystem.GetLocalAnchoredEntities(grid, grid, checkArea);
 
-        foreach (var anchored in enumerable)
+        foreach (var anchored in _mapSystem.GetLocalAnchoredEntities(grid, grid, checkArea))
         {
-            if (TryComp<XenoWeedsComponent>(anchored, out var weeds) && weeds.IsSource)
-                return true;
-        }
+            if (TerminatingOrDeleted(anchored))
+                continue;
 
-        return false;
+            if (!WeedsQuery.TryComp(anchored, out var weeds))
+                continue;
+
+            if (weeds.IsSource != sourceNodes)
+                continue;
+
+            yield return new Entity<XenoWeedsComponent>(anchored, weeds);
+        }
+    }
+
+    public bool HasWeedNodeNearby(Entity<MapGridComponent> grid, EntityCoordinates coordinates, int range = 5)
+    {
+        return GetNearbyWeeds(grid, coordinates, range).Any();
     }
 
     public bool IsOnHiveWeeds(Entity<MapGridComponent> grid, EntityCoordinates coordinates, bool sourceOnly = false)
@@ -376,11 +457,11 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
     public Entity<XenoWeedsComponent>? GetWeedsOnFloor(Entity<MapGridComponent> grid, EntityCoordinates coordinates, bool sourceOnly = false)
     {
         var position = _mapSystem.LocalToTile(grid, grid, coordinates);
-        var enumerator = _mapSystem.GetAnchoredEntitiesEnumerator(grid, grid, position);
+        var enumerator = _mapSystem.GetAnchoredEntities(grid, grid, position);
 
         while (enumerator.MoveNext(out var anchored))
         {
-            if (!_weedsQuery.TryComp(anchored, out var weeds))
+            if (!WeedsQuery.TryComp(anchored, out var weeds))
                 continue;
 
             if (!sourceOnly || weeds.IsSource)
@@ -404,7 +485,7 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
         if (!Resolve(entity, ref entity.Comp))
             return false;
 
-        var coordinates = _transform.GetMoverCoordinates(entity, entity.Comp).SnapToGrid(EntityManager, _map);
+        var coordinates = _rmcMap.SnapToGrid(_transform.GetMoverCoordinates(entity, entity.Comp));
 
         if (_transform.GetGrid(coordinates) is not { } gridUid ||
             !TryComp(gridUid, out MapGridComponent? grid))
@@ -420,8 +501,7 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
         if (!Resolve(entity, ref entity.Comp))
             return false;
 
-        var coordinates = _transform.GetMoverCoordinates(entity, entity.Comp).SnapToGrid(EntityManager, _map);
-
+        var coordinates = _rmcMap.SnapToGrid(_transform.GetMoverCoordinates(entity, entity.Comp));
         if (_transform.GetGrid(coordinates) is not { } gridUid ||
             !TryComp(gridUid, out MapGridComponent? grid))
         {
@@ -436,7 +516,6 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
             return false;
 
         return true;
-
     }
 
     private void OnResinSlowdownStartCollide(Entity<ResinSlowdownModifierComponent> ent, ref StartCollideEvent args)
@@ -473,69 +552,32 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
         Dirty(ent);
     }
 
-    private void OnWeedOver(Entity<ReplaceWeedSourceOnWeedingComponent> weedSource, ref AfterEntityWeedingEvent args)
+    public bool CanSpreadWeedsPopup(Entity<MapGridComponent> grid, Vector2 tile, EntityUid? user, EntityUid? spreadFrom, bool semiWeedable = false, bool source = false)
     {
-        var (ent, comp) = weedSource;
-        var weededEntity = _entities.GetEntity(args.CoveredEntity);
-
-        if (!TryComp(ent, out XenoWeedsComponent? weedComp) ||
-            Prototype(weededEntity) is not { } weededEntityProto ||
-            !comp.ReplacementPairs.TryGetValue(weededEntityProto.ID, out var replacementId) ||
-            TerminatingOrDeleted(weedSource) ||
-            comp.HasReplaced)
-        {
-            return;
-        }
-
-        var newWeedSource = SpawnAtPosition(replacementId, weedSource.Owner.ToCoordinates());
-        if (!TryComp(newWeedSource, out XenoWeedsComponent? newWeedSourceComp))
-        {
-            QueueDel(newWeedSource);
-            return;
-        }
-
-        _hive.SetSameHive(ent, newWeedSource);
-
-        var curWeeds = weedComp.Spread;
-        foreach (var curWeed in curWeeds)
-        {
-            var curWeedComp = EnsureComp<XenoWeedsComponent>(curWeed);
-            curWeedComp.Range = newWeedSourceComp.Range;
-            curWeedComp.Source = newWeedSource;
-            newWeedSourceComp.Spread.Add(curWeed);
-        }
-        curWeeds.Clear();
-        RemComp<XenoWeedsSpreadingComponent>(newWeedSource);
-        comp.HasReplaced = true;
-        QueueDel(ent);
-    }
-
-    public bool CanSpreadWeedsPopup(Entity<MapGridComponent> grid, Vector2i tile, EntityUid? user, bool semiWeedable = false, bool source = false)
-    {
-        void GenericPopup()
-        {
-            if (user == null)
-                return;
-
-            var msg = Loc.GetString("cm-xeno-construction-failed-weeds");
-            _popup.PopupClient(msg, user.Value, user.Value, PopupType.SmallCaution);
-        }
-
-        if (!_mapSystem.TryGetTileRef(grid, grid, tile, out var tileRef) ||
+        var tileIndex = (Vector2i)tile;
+        if (!_mapSystem.TryGetTileRef(grid, grid, tileIndex, out var tileRef) ||
             !_tile.TryGetDefinition(tileRef.Tile.TypeId, out var tileDef) ||
             tileDef.ID == ContentTileDefinition.SpaceID ||
-            (tileDef is ContentTileDefinition { WeedsSpreadable: false } &&
-            !(tileDef is ContentTileDefinition { SemiWeedable: true } && semiWeedable))
+            tileDef is ContentTileDefinition { WeedsSpreadable: false } &&
+            !(tileDef is ContentTileDefinition { SemiWeedable: true } && semiWeedable)
             )
         {
             GenericPopup();
             return false;
         }
 
-        if (!_area.CanResinPopup((grid, grid, null), tile, user))
+        if (!_area.CanResinPopup((grid, grid, null), tileIndex, user))
             return false;
 
-        var targetTileAnchored = _mapSystem.GetAnchoredEntitiesEnumerator(grid, grid, tile);
+        if (spreadFrom is { } spreadOrigin && !TerminatingOrDeleted(spreadOrigin))
+        {
+            var originPos = _transform.GetMoverCoordinates(spreadOrigin).Position;
+            var direction = (tile - originPos).Normalized();
+            if (_directionBlocker.IsDirectionBlocked(spreadOrigin, direction))
+                return false;
+        }
+
+        var targetTileAnchored = _mapSystem.GetAnchoredEntities(grid, grid, tileIndex);
         while (targetTileAnchored.MoveNext(out var uid))
         {
             if (_blockWeedsQuery.HasComp(uid))
@@ -546,6 +588,86 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
         }
 
         return true;
+
+        void GenericPopup()
+        {
+            if (user == null)
+                return;
+
+            var msg = Loc.GetString("cm-xeno-construction-failed-weeds");
+            _popup.PopupClient(msg, user.Value, user.Value, PopupType.SmallCaution);
+        }
+    }
+
+    public bool CanPlaceWeedsPopup(EntityUid xeno,
+        Entity<MapGridComponent> grid,
+        EntityCoordinates coordinates,
+        bool limitDistance,
+        EntityCoordinates? popupAt = null)
+    {
+        if (_rmcMap.HasAnchoredEntityEnumerator<XenoWeedsComponent>(coordinates, out var oldWeeds))
+        {
+            if (oldWeeds.Comp.IsSource)
+            {
+                _popup.PopupClient("There's a pod here already!", oldWeeds, xeno, PopupType.SmallCaution);
+                return false;
+            }
+
+            if (oldWeeds.Comp.BlockOtherWeeds)
+            {
+                _popup.PopupClient("These weeds are too strong to plant a node on!",
+                    oldWeeds,
+                    xeno,
+                    PopupType.SmallCaution);
+                return false;
+            }
+        }
+
+        if (limitDistance && !HasWeedNodeNearby(grid, coordinates))
+        {
+            _popup.PopupClient("We can only plant weed nodes near other weed nodes our hive owns!",
+                popupAt ?? xeno.ToCoordinates(),
+                xeno,
+                PopupType.SmallCaution);
+            return false;
+        }
+
+        var entities = _mapSystem.GetAnchoredEntities(grid, coordinates.ToVector2i(EntityManager, _transform));
+        {
+            foreach (var entity in entities)
+            {
+                if (!HasComp<ClimbableComponent>(entity) && !HasComp<RMCReactorPoweredLightComponent>(entity) ||
+                    HasComp<BarricadeComponent>(entity) ||
+                    _tags.HasTag(entity, PlatformTag))
+                    continue;
+
+                _popup.PopupClient(Loc.GetString("rmc-xeno-weeds-blocked"), popupAt ?? xeno.ToCoordinates(), xeno, PopupType.SmallCaution);
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public void UpdateQueued(EntityUid update)
+    {
+        _movementSpeed.RefreshMovementSpeedModifiers(update);
+    }
+
+    public Entity<XenoWeedsComponent> AssignSource(Entity<XenoWeedsComponent?> weeds, Entity<XenoWeedsComponent?> source)
+    {
+        weeds.Comp ??= EnsureComp<XenoWeedsComponent>(weeds);
+        weeds.Comp.IsSource = false;
+        weeds.Comp.Source = source;
+        Dirty(weeds);
+
+        if (Resolve(source, ref source.Comp, false))
+        {
+            source.Comp.Spread.Add(weeds);
+            Dirty(source);
+        }
+
+        return (weeds, weeds.Comp);
     }
 
     public override void Update(float frameTime)
@@ -578,7 +700,8 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
 
                 continue;
             }
-            else if (damage.DamageAt == null)
+
+            if (damage.DamageAt == null)
             {
                 damage.DamageAt = time + damage.Every;
                 Dirty(uid, damage);
@@ -596,63 +719,11 @@ public abstract class SharedXenoWeedsSystem : EntitySystem
             }
 
             if (!damage.RestingStopsDamage ||
-                !HasComp<XenoRestingComponent>(uid))
+                !HasComp<XenoRestingComponent>(uid) ||
+                HasComp<VentCrawlingComponent>(uid))
             {
                 _damageable.TryChangeDamage(uid, damage.Damage, damageable: damageable);
             }
         }
-    }
-
-    public bool CanPlaceWeedsPopup(EntityUid xeno,
-        Entity<MapGridComponent> grid,
-        EntityCoordinates coordinates,
-        bool limitDistance)
-    {
-        if (_rmcMap.HasAnchoredEntityEnumerator<XenoWeedsComponent>(coordinates, out var oldWeeds))
-        {
-            if (oldWeeds.Comp.IsSource)
-            {
-                _popup.PopupClient("There's a pod here already!", oldWeeds, xeno, PopupType.SmallCaution);
-                return false;
-            }
-
-            if (oldWeeds.Comp.BlockOtherWeeds)
-            {
-                _popup.PopupClient("These weeds are too strong to plant a node on!",
-                    oldWeeds,
-                    xeno,
-                    PopupType.SmallCaution);
-                return false;
-            }
-        }
-
-        if (limitDistance && !HasWeedsNearby(grid, coordinates))
-        {
-            _popup.PopupClient("We can only plant weed nodes near other weed nodes our hive owns!",
-                xeno,
-                xeno,
-                PopupType.SmallCaution);
-            return false;
-        }
-
-        var entities = _mapSystem.GetAnchoredEntities(grid, coordinates.ToVector2i(EntityManager, _map, _transform));
-        {
-            foreach (var entity in entities)
-            {
-                if (!HasComp<ClimbableComponent>(entity) && !HasComp<RMCReactorPoweredLightComponent>(entity) ||
-                    HasComp<BarricadeComponent>(entity))
-                    continue;
-
-                _popup.PopupClient(Loc.GetString("rmc-xeno-weeds-blocked"), xeno, xeno, PopupType.SmallCaution);
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    public void UpdateQueued(EntityUid update)
-    {
-        _movementSpeed.RefreshMovementSpeedModifiers(update);
     }
 }

@@ -1,43 +1,53 @@
-﻿using Content.Shared._RMC14.Inventory;
+﻿using Content.Shared._RMC14.Armor.Magnetic;
+using Content.Shared._RMC14.Inventory;
 using Content.Shared._RMC14.Weapons.Ranged.Battery;
+using Content.Shared._RMC14.Xenonids.Devour;
 using Content.Shared._RMC14.Xenonids.Parasite;
+using Content.Shared._RMC14.Weapons.Ranged.IFF;
 using Content.Shared.Actions;
 using Content.Shared.Coordinates;
 using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Popups;
 using Content.Shared.Storage;
 using Content.Shared.Verbs;
+using Robust.Shared.Prototypes;
+using System.Linq;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.Network;
 using Robust.Shared.Timing;
 
 namespace Content.Shared._RMC14.MotionDetector;
 
-public sealed class MotionDetectorSystem : EntitySystem
+public sealed partial class MotionDetectorSystem : EntitySystem
 {
-    [Dependency] private readonly SharedActionsSystem _actions = default!;
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly EntityLookupSystem _entityLookup = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly MotionDetectorSystem _motionDetector = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly RMCGunBatterySystem _rmcGunBattery = default!;
-    [Dependency] private readonly SharedCMInventorySystem _rmcInventory = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private EntityLookupSystem _entityLookup = default!;
+    [Dependency] private GunIFFSystem _gunIFF = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private MotionDetectorSystem _motionDetector = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private RMCGunBatterySystem _rmcGunBattery = default!;
+    [Dependency] private SharedCMInventorySystem _rmcInventory = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
-    private EntityQuery<MotionDetectorComponent> _detectorQuery;
-    private EntityQuery<StorageComponent> _storageQuery;
+    private EntityQuery<MotionDetectorComponent> _detectorQuery = default!;
+    private EntityQuery<StorageComponent> _storageQuery = default!;
 
     private readonly HashSet<Entity<MotionDetectorTrackedComponent>> _toUpdate = new();
     private readonly HashSet<Entity<MotionDetectorTrackedComponent>> _tracked = new();
+    private readonly HashSet<EntProtoId<IFFFactionComponent>> _userFactions = new();
 
     public override void Initialize()
     {
@@ -46,12 +56,14 @@ public sealed class MotionDetectorSystem : EntitySystem
 
         SubscribeLocalEvent<XenoParasiteInfectEvent>(OnXenoInfect);
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<XenoDevouredEvent>(OnMotionDetectorDevoured);
 
         SubscribeLocalEvent<MotionDetectorComponent, UseInHandEvent>(OnMotionDetectorUseInHand);
         SubscribeLocalEvent<MotionDetectorComponent, GetVerbsEvent<AlternativeVerb>>(OnMotionDetectorGetVerbs);
         SubscribeLocalEvent<MotionDetectorComponent, DroppedEvent>(OnMotionDetectorDropped);
         SubscribeLocalEvent<MotionDetectorComponent, RMCDroppedEvent>(OnMotionDetectorDropped);
         SubscribeLocalEvent<MotionDetectorComponent, ExaminedEvent>(OnMotionDetectorExamined);
+        SubscribeLocalEvent<MotionDetectorComponent, ActivateInWorldEvent>(OnActivateInWorld);
 
         SubscribeLocalEvent<ToggleableMotionDetectorComponent, GetItemActionsEvent>(OnGetItemActions);
         SubscribeLocalEvent<ToggleableMotionDetectorComponent, ToggleableMotionDetectorActionEvent>(OnToggleAction);
@@ -86,7 +98,34 @@ public sealed class MotionDetectorSystem : EntitySystem
         args.Handled = true;
         Toggle(ent);
 
-        _audio.PlayPredicted(ent.Comp.ToggleSound, ent, args.User);
+        var user = args.User;
+        ent.Comp.LastUser = user;
+        Dirty(ent);
+
+        _audio.PlayPredicted(ent.Comp.ToggleSound, ent, user);
+    }
+
+    private void OnActivateInWorld(Entity<MotionDetectorComponent> ent, ref ActivateInWorldEvent args)
+    {
+        if (!ent.Comp.HandToggleable)
+            return;
+
+        if (!_container.TryGetContainingContainer(ent.Owner, out var container))
+            return;
+
+        if (!_hands.IsHolding(args.User, ent.Owner) &&
+            HasComp<StorageComponent>(container.Owner) &&
+            !_container.TryGetContainingContainer(container.Owner, out _))
+            return;
+
+        args.Handled = true;
+        Toggle(ent);
+
+        var user = args.User;
+        ent.Comp.LastUser = user;
+        Dirty(ent);
+
+        _audio.PlayPredicted(ent.Comp.ToggleSound, ent, user);
     }
 
     private void OnMotionDetectorGetVerbs(Entity<MotionDetectorComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
@@ -116,10 +155,18 @@ public sealed class MotionDetectorSystem : EntitySystem
         if (!ent.Comp.DeactivateOnDrop)
             return;
 
+        if (HasComp<RMCSlingPouchItemComponent>(ent))
+            return;
+
         ent.Comp.Enabled = false;
         Dirty(ent);
         UpdateAppearance(ent);
         MotionDetectorUpdated(ent);
+    }
+
+    private void OnMotionDetectorDevoured(ref XenoDevouredEvent ent)
+    {
+        DisableDetectorsOnMob(ent.Target);
     }
 
     private void OnMotionDetectorExamined(Entity<MotionDetectorComponent> ent, ref ExaminedEvent args)
@@ -135,7 +182,7 @@ public sealed class MotionDetectorSystem : EntitySystem
     {
         if (ent.Comp.Slots != SlotFlags.All &&
             (args.InHands ||
-            (args.SlotFlags & ent.Comp.Slots) == 0))
+             (args.SlotFlags & ent.Comp.Slots) == 0))
         {
             return;
         }
@@ -148,7 +195,11 @@ public sealed class MotionDetectorSystem : EntitySystem
     {
         var user = args.Performer;
         if (TryComp(ent, out MotionDetectorComponent? detector))
+        {
             _motionDetector.Toggle((ent, detector));
+            detector.LastUser = user;
+            Dirty(ent);
+        }
 
         _audio.PlayPredicted(ent.Comp.ToggleSound, ent, user);
         DetectorUpdated(ent);
@@ -280,6 +331,14 @@ public sealed class MotionDetectorSystem : EntitySystem
         return Resolve(ent, ref ent.Comp, false) && ent.Comp.Enabled;
     }
 
+    public bool IsEnabled(EntityUid uid)
+    {
+        if (!TryComp<MotionDetectorComponent>(uid, out var comp))
+            return false;
+
+        return comp.Enabled;
+    }
+
     public override void Update(float frameTime)
     {
         if (_net.IsClient)
@@ -307,6 +366,9 @@ public sealed class MotionDetectorSystem : EntitySystem
             if (time < detector.NextScanAt)
                 continue;
 
+            if (detector.LastUser is not { } lastUser)
+                continue;
+
             detector.LastScan = time;
             detector.NextScanAt = time + GetRefreshRate((uid, detector));
             Dirty(uid, detector);
@@ -315,13 +377,19 @@ public sealed class MotionDetectorSystem : EntitySystem
             _tracked.Clear();
             _entityLookup.GetEntitiesInRange(uid.ToCoordinates(), range, _tracked, LookupFlags.Uncontained);
 
+            _userFactions.Clear();
+            var hasFaction = _gunIFF.TryGetFactions((lastUser, null), _userFactions);
+
             detector.Blips.Clear();
             foreach (var tracked in _tracked)
             {
-                if (tracked.Owner == Transform(uid).ParentUid) // User of the MD isn't tracked
+                if (tracked.Owner == lastUser)
                     continue;
 
                 if (tracked.Comp.LastMove < time - detector.MoveTime)
+                    continue;
+
+                if (hasFaction && _userFactions.Any(f => _gunIFF.IsInFaction(tracked.Owner, f)))
                     continue;
 
                 detector.Blips.Add(new Blip(_transform.GetMapCoordinates(tracked), tracked.Comp.IsQueenEye));

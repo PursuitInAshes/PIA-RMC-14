@@ -3,9 +3,9 @@ using Content.Shared.DoAfter;
 
 namespace Content.Shared._RMC14.DoAfter;
 
-public sealed class RMCDoAfterSystem : EntitySystem
+public sealed partial class RMCDoAfterSystem : EntitySystem
 {
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
 
     public bool ShouldCancel(Shared.DoAfter.DoAfter doAfter)
     {
@@ -29,5 +29,16 @@ public sealed class RMCDoAfterSystem : EntitySystem
             return;
 
         _doAfter.Cancel(ent, doAfterIndex.Value, ent);
+    }
+
+    public void TryCancelAll(Entity<DoAfterComponent?> ent)
+    {
+        if (!Resolve(ent, ref ent.Comp, false))
+            return;
+
+        foreach (var doAfter in ent.Comp.DoAfters)
+        {
+            _doAfter.Cancel(ent, doAfter.Key, ent);
+        }
     }
 }

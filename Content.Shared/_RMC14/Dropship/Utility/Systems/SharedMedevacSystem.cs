@@ -10,14 +10,14 @@ using Robust.Shared.Network;
 
 namespace Content.Shared._RMC14.Dropship.Utility.Systems;
 
-public abstract class SharedMedevacSystem : EntitySystem
+public abstract partial class SharedMedevacSystem : EntitySystem
 {
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly DropshipUtilitySystem _dropshipUtility = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly MedevacStretcherSystem _stretcher = default!;
-    [Dependency] private readonly UseDelaySystem _useDelay = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private DropshipUtilitySystem _dropshipUtility = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private MedevacStretcherSystem _stretcher = default!;
+    [Dependency] private UseDelaySystem _useDelay = default!;
 
     public override void Initialize()
     {
@@ -70,11 +70,14 @@ public abstract class SharedMedevacSystem : EntitySystem
             _appearance.SetData(args.Target, DropshipUtilityVisuals.State, MedevacComponent.AnimationState);
             ent.Comp.IsActivated = true;
             _useDelay.TryResetDelay(ent.Owner, id: MedevacComponent.AnimationDelay);
+            ent.Comp.Target = utilComp.Target;
         }
         else
         {
             _popup.PopupClient(Loc.GetString("rmc-medevac-stretcher-failure"), targetCoord, args.User);
+            ent.Comp.IsActivated = false;
         }
+        Dirty(ent);
     }
 
     private void AfterMedevac(Entity<MedevacComponent> ent)
@@ -82,7 +85,7 @@ public abstract class SharedMedevacSystem : EntitySystem
         if (!TryComp(ent.Owner, out DropshipUtilityComponent? utilComp))
             return;
 
-        var target = utilComp.Target;
+        var target = ent.Comp.Target;
         if (target == null)
             return;
 
@@ -101,8 +104,17 @@ public abstract class SharedMedevacSystem : EntitySystem
             _appearance.SetData(utilId.Value, DropshipUtilityVisuals.State, sprite.Sprite.RsiState);
         }
 
-        _stretcher.Medevac(stretcherEnt, ent.Owner);
-        _dropshipUtility.ResetActivationCooldown(utilEnt);
+        if (_stretcher.TryMedevac(stretcherEnt, ent.Owner))
+        {
+            _dropshipUtility.ResetActivationCooldown(utilEnt);
+            ent.Comp.Target = null;
+            Dirty(ent);
+        }
+        else
+        {
+            var ev = new MedevacFailedEvent();
+            RaiseLocalEvent(target.Value, ref ev);
+        }
     }
 
     public override void Update(float frameTime)
@@ -123,3 +135,6 @@ public abstract class SharedMedevacSystem : EntitySystem
         }
     }
 }
+
+[ByRefEvent]
+public record struct MedevacFailedEvent;

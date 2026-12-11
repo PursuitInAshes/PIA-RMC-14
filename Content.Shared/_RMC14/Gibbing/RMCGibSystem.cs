@@ -1,17 +1,76 @@
+using Content.Shared.Body.Events;
+using Content.Shared.Body.Systems;
+using Content.Shared.Damage;
+using Content.Shared.Gibbing.Components;
 using Content.Shared.Inventory;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
+using Robust.Shared.Network;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Random;
 
 namespace Content.Shared._RMC14.Gibbing;
-public sealed class RMCGibSystem : EntitySystem
+
+public sealed partial class RMCGibSystem : EntitySystem
 {
     private const float ItemLaunchImpulse = 8f;
     private const float ItemLaunchImpulseVariance = 3f;
 
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedBodySystem _body = default!;
+    [Dependency] private MobThresholdSystem _thresholds = default!;
+    [Dependency] private INetManager _net = default!;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        SubscribeLocalEvent<RMCSpawnEntitiesOnGibComponent, BeingGibbedEvent>(OnGibbed);
+        SubscribeLocalEvent<RMCGibOnDeathComponent, MobStateChangedEvent>(OnDeath);
+    }
+
+    private void OnGibbed(Entity<RMCSpawnEntitiesOnGibComponent> ent, ref BeingGibbedEvent args)
+    {
+        if (_net.IsClient)
+            return;
+
+        foreach (var protoId in ent.Comp.Entities)
+        {
+            var position = _transform.GetMoverCoordinates(ent);
+            var newEntity = SpawnAttachedTo(protoId, position);
+            _transform.AttachToGridOrMap(newEntity);
+        }
+    }
+
+    private void OnDeath(Entity<RMCGibOnDeathComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (!HasComp<GibbableComponent>(ent))
+            return;
+
+        if (args.NewMobState != MobState.Dead)
+            return;
+
+        var gibProbability = ent.Comp.GibChance;
+
+        if (TryComp<MobThresholdsComponent>(ent, out var thresholds) && TryComp<DamageableComponent>(ent, out var damageable))
+        {
+            var damage = damageable.Damage.GetTotal();
+            var dead = _thresholds.GetThresholdForState(ent, MobState.Dead, thresholds);
+            gibProbability += (float)(damage - dead) * ent.Comp.DamageGibMultiplier;
+        }
+
+        if (_random.NextFloat() > gibProbability)
+            return;
+
+        if (_net.IsClient)
+            return;
+
+        _body.GibBody(ent, ent.Comp.DropOrgans);
+    }
 
     /// <summary>
     /// Scatters all inventory items from a target entity with physics impulses,

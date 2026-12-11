@@ -24,6 +24,7 @@ rmc-mortar-dial-finish-others = {$user} finishes dialing {THE($mortar)}'s firing
 rmc-mortar-shell-load-start-self = You start loading {THE($shell)} into {THE($mortar)}.
 rmc-mortar-shell-load-start-others = {$user} starts loading {THE($shell)} into {THE($mortar)}.
 rmc-mortar-shell-load-finish-self = You load {THE($shell)} into {THE($mortar)}.
+rmc-mortar-shell-load-finish-others = {$user} loads {THE($shell)} into {THE($mortar)}
 rmc-mortar-shell-fire = {CAPITALIZE(THE($mortar))} fires!
 rmc-mortar-shell-warning = A SHELL IS COMING DOWN TO YOUR {$direction}
 rmc-mortar-shell-warning-above = A SHELL IS COMING DOWN RIGHT ABOVE YOU
@@ -81,6 +82,6 @@ rmc-mortar-toggle-mode-hint = [color=cyan]Alt + Click mortar to switch targeting
 
 rmc-mortar-dial-coordinates = {CAPITALIZE(THE($mortar))} is set to laser targeting mode, switch to coordinate targeting in order to dial coordinates!
 
-rmc-mortar-beeping = beeping!
-rmc-mortar-beeping-warning = beeping warningly!
+rmc-mortar-beeping = beeps!
+rmc-mortar-beeping-warning = beeps warningly!
 rmc-mortar-targeting = {CAPITALIZE(THE($mortar))} is still targeting.

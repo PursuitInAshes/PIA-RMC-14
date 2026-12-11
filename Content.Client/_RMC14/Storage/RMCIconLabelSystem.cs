@@ -8,10 +8,10 @@ using Robust.Shared.Configuration;
 
 namespace Content.Client._RMC14.Storage;
 
-public sealed class RMCIconLabelSystem : SharedRMCIconLabelSystem
+public sealed partial class RMCIconLabelSystem : SharedRMCIconLabelSystem
 {
-    [Dependency] private readonly IResourceCache _cache = default!;
-    [Dependency] private readonly IConfigurationManager _config = default!;
+    [Dependency] private IResourceCache _cache = default!;
+    [Dependency] private IConfigurationManager _config = default!;
 
     private Font _font = default!;
 
@@ -19,6 +19,8 @@ public sealed class RMCIconLabelSystem : SharedRMCIconLabelSystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         _font = new VectorFont(_cache.GetResource<FontResource>("/Fonts/NotoSans/NotoSans-Regular.ttf"), 8);
 
         Subs.CVar(_config, RMCCVars.RMCDrawStorageIconLabels, v => _drawStorageIconLabels = v, true);

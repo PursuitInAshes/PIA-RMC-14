@@ -17,34 +17,35 @@ using Content.Shared.Standing;
 using Content.Shared.StatusEffect;
 using Content.Shared.Stunnable;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Map;
 using Robust.Shared.Network;
 
 namespace Content.Shared._RMC14.Xenonids.Abduct;
 
 public sealed partial class XenoAbductSystem : EntitySystem
 {
-    [Dependency] private readonly SharedActionsSystem _actions = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly RMCDazedSystem _dazed = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doafter = default!;
-    [Dependency] private readonly SharedRMCEmoteSystem _emote = default!;
-    [Dependency] private readonly XenoHookSystem _hook = default!;
-    [Dependency] private readonly LineSystem _line = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly MobStateSystem _mob = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly XenoPlasmaSystem _plasma = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly RMCPullingSystem _pulling = default!;
-    [Dependency] private readonly SharedRMCActionsSystem _rmcActions = default!;
-    [Dependency] private readonly RMCObstacleSlammingSystem _rmcObstacleSlamming = default!;
-    [Dependency] private readonly RMCSizeStunSystem _size = default!;
-    [Dependency] private readonly RMCSlowSystem _slow = default!;
-    [Dependency] private readonly StandingStateSystem _standing = default!;
-    [Dependency] private readonly StatusEffectsSystem _status = default!;
-    [Dependency] private readonly SharedStunSystem _stun = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly XenoSystem _xeno = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private RMCDazedSystem _dazed = default!;
+    [Dependency] private SharedDoAfterSystem _doafter = default!;
+    [Dependency] private SharedRMCEmoteSystem _emote = default!;
+    [Dependency] private XenoHookSystem _hook = default!;
+    [Dependency] private LineSystem _line = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private MobStateSystem _mob = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private XenoPlasmaSystem _plasma = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private RMCPullingSystem _pulling = default!;
+    [Dependency] private SharedRMCActionsSystem _rmcActions = default!;
+    [Dependency] private RMCObstacleSlammingSystem _rmcObstacleSlamming = default!;
+    [Dependency] private RMCSizeStunSystem _size = default!;
+    [Dependency] private RMCSlowSystem _slow = default!;
+    [Dependency] private StandingStateSystem _standing = default!;
+    [Dependency] private StatusEffectsSystem _status = default!;
+    [Dependency] private SharedStunSystem _stun = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private XenoSystem _xeno = default!;
 
     private readonly HashSet<EntityUid> _abductEnts = new();
 
@@ -64,8 +65,18 @@ public sealed partial class XenoAbductSystem : EntitySystem
 
         CleanUpTiles(xeno);
 
-        var range = CompOrNull<TargetActionComponent>(args.Action)?.Range;
-        var tiles = _line.DrawLine(xeno.Owner.ToCoordinates(), args.Target, TimeSpan.Zero, range, out _);
+        var target = GetNetCoordinates(args.Target);
+        var xenoCoords = _transform.GetMoverCoordinates(xeno);
+        var length = (target.Position - xenoCoords.Position).Length();
+
+        if (length > xeno.Comp.Range)
+        {
+            var direction = (target.Position - xenoCoords.Position).Normalized();
+            var newTile = direction * xeno.Comp.Range;
+            target = new NetCoordinates(GetNetEntity(args.Target.EntityId), xenoCoords.Position + newTile);
+        }
+
+        var tiles = _line.DrawLine(xenoCoords, GetCoordinates(target), TimeSpan.Zero, xeno.Comp.Range, out _);
         if (tiles.Count == 0)
         {
             _popup.PopupClient(Loc.GetString("rmc-xeno-abduct-no-room"), xeno, PopupType.SmallCaution);
@@ -202,7 +213,9 @@ public sealed partial class XenoAbductSystem : EntitySystem
                 _dazed.TryDaze(ent, dazeTime, true, stutter: true);
                 _stun.TryParalyze(ent, _xeno.TryApplyXenoDebuffMultiplier(ent, stunTime), true);
 
-                var knockBackDistance = -Math.Max(dis - 2, 0.5f); //Lands right in front.
+                var knockBackDistance = dis < hook.TargetStopDistance
+                    ? -hook.MinimumHookDistance
+                    : -(dis - hook.TargetStopDistance);
                 _rmcObstacleSlamming.MakeImmune(ent);
                 _size.KnockBack(ent, mapCoords, knockBackDistance, knockBackDistance, 10);
             }

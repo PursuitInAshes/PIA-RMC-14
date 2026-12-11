@@ -9,10 +9,10 @@ using Robust.Shared.Timing;
 namespace Content.Client._RMC14.Dropship;
 
 [UsedImplicitly]
-public sealed class DropshipNavigationBui : BoundUserInterface
+public sealed partial class DropshipNavigationBui : BoundUserInterface
 {
-    [Dependency] private readonly IEntityManager _entities = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     [ViewVariables]
     private DropshipNavigationWindow? _window;
@@ -53,8 +53,21 @@ public sealed class DropshipNavigationBui : BoundUserInterface
 
         _window = this.CreateWindow<DropshipNavigationWindow>();
         _window.OnClose += OnClose;
+        var computer = GetNavigationComputer();
+        _window.Title = computer?.NavigationWindowTitle ?? "Flight Computer";
+        var showIndividualDoorControls = computer?.ShowIndividualDoorControls ?? true;
+        var showLaunchAlarmControls = computer?.ShowLaunchAlarmControls ?? true;
+        var showRemoteControlControls = computer?.ShowRemoteControlControls ?? true;
+        _window.IndividualDoorSeparator.Visible = showIndividualDoorControls;
+        _window.IndividualDoorControlsContainer.Visible = showIndividualDoorControls;
+        _window.LaunchAlarmSeparator.Visible = showLaunchAlarmControls;
+        _window.LaunchAlarmContainer.Visible = showLaunchAlarmControls;
+        _window.RemoteControlSeparator.Visible = showRemoteControlControls;
+        _window.RemoteControlContainer.Visible = showRemoteControlControls;
         SetFlightHeader("Flight Controls");
         SetDoorHeader("Door Controls");
+        SetRemoteControlHeader("Remote Control:");
+        SetLaunchAlarmHeader("Launch Announcement Alarm");
 
         if (_entities.TryGetComponent(Owner, out TransformComponent? transform) &&
             _entities.TryGetComponent(transform.ParentUid, out MetaDataComponent? metaData))
@@ -85,6 +98,8 @@ public sealed class DropshipNavigationBui : BoundUserInterface
         _window.LockdownButtonAft.Button.OnPressed += _ => SendPredictedMessage(new DropshipLockdownMsg(DoorLocation.Aft));
         _window.LockdownButtonPort.Button.OnPressed += _ => SendPredictedMessage(new DropshipLockdownMsg(DoorLocation.Port));
         _window.LockdownButtonStarboard.Button.OnPressed += _ => SendPredictedMessage(new DropshipLockdownMsg(DoorLocation.Starboard));
+        _window.RemoteControlButton.Button.OnPressed += _ => SendPredictedMessage(new DropshipRemoteControlToggleMsg());
+        _window.LaunchAlarmButton.Button.OnPressed += _ => SendPredictedMessage(new DropshipLaunchAlarmToggleMsg());
         _entities.System<DropshipSystem>().Uis.Add(this);
     }
 
@@ -106,7 +121,7 @@ public sealed class DropshipNavigationBui : BoundUserInterface
         _window.CancelButton.Visible = true;
         _window.LaunchButton.Visible = true;
 
-        _window.DestinationsContainer.DisposeAllChildren();
+        _window.DestinationsContainer.RemoveAllChildren();
 
         DropshipButton DestinationButton(string name, bool disabled, Action onPressed)
         {
@@ -116,27 +131,34 @@ public sealed class DropshipNavigationBui : BoundUserInterface
             button.Disabled = disabled;
             button.BorderColor = Color.Transparent;
             button.BorderThickness = new Thickness(0);
-            button.Button.ToggleMode = true;
+            button.Button.ToggleMode = false;
             button.Button.OnPressed += _ =>
             {
+                ResetDestinationButtons();
                 button.Text = $"> {name}";
                 SetLaunchDisabled(false);
                 SetCancelDisabled(false);
                 onPressed();
-                ResetDestinationButtons();
             };
 
             return button;
         }
 
-        if (destinations.FlyBy is { } flyBy)
-            _window.DestinationsContainer.AddChild(DestinationButton("Flyby", false, () => _selected = flyBy));
-
         _destinations.Clear();
+        if (destinations.FlyBy is { } flyBy &&
+            GetNavigationComputer()?.ShowFlyByDestination != false)
+        {
+            var flyByName = "Flyby";
+            var flyByButton = DestinationButton(flyByName, false, () => _selected = flyBy);
+            _destinations[flyByButton] = flyByName;
+            _window.DestinationsContainer.AddChild(flyByButton);
+        }
+
         foreach (var destination in destinations.Destinations)
         {
             var name = destination.Name;
-            if (destination.Primary)
+            if (destination.Primary &&
+                GetNavigationComputer()?.ShowPrimaryDestinationLabel != false)
                 name += " (Primary)";
 
             var button = DestinationButton(name, destination.Occupied, () => _selected = destination.Id);
@@ -146,6 +168,8 @@ public sealed class DropshipNavigationBui : BoundUserInterface
         }
 
         RefreshDoorLockStatus(destinations.DoorLockStatus);
+        SetRemoteControl(destinations.RemoteControlStatus);
+        RefreshLaunchAlarmStatus(destinations.LaunchAlarmStatus);
     }
 
     private void Set(DropshipNavigationTravellingBuiState travelling)
@@ -200,6 +224,8 @@ public sealed class DropshipNavigationBui : BoundUserInterface
         }
 
         RefreshDoorLockStatus(travelling.DoorLockStatus);
+        SetRemoteControl(travelling.RemoteControlStatus);
+        RefreshLaunchAlarmStatus(travelling.LaunchAlarmStatus);
 
         var startEndTime = travelling.Time;
         _window.ProgressBar.MinValue = 0;
@@ -215,6 +241,16 @@ public sealed class DropshipNavigationBui : BoundUserInterface
     private void SetDoorHeader(string label)
     {
         _window?.DoorHeader.SetMarkup($"[color=#0BDC49][font size=16][bold]{label}[/bold][/font][/color]");
+    }
+
+    private void SetRemoteControlHeader(string label)
+    {
+        _window?.RemoteControlHeader.SetMarkup($"[color=#0BDC49][font size=16][bold]{label}[/bold][/font][/color]");
+    }
+
+    private void SetLaunchAlarmHeader(string label)
+    {
+        _window?.LaunchAlarmHeader.SetMarkup($"[color=#0BDC49][font size=16][bold]{label}[/bold][/font][/color]");
     }
 
     private void SetLaunchDisabled(bool disabled)
@@ -242,6 +278,14 @@ public sealed class DropshipNavigationBui : BoundUserInterface
         _window.LockdownButtonAft.Button.Disabled = disabled;
         _window.LockdownButtonPort.Button.Disabled = disabled;
         _window.LockdownButtonStarboard.Button.Disabled = disabled;
+    }
+
+    private void SetRemoteControl(bool status)
+    {
+        if (_window == null)
+            return;
+
+        _window.RemoteControlButton.Text = status ? "Enabled" : "Disabled";
     }
 
     private void ResetDestinationButtons()
@@ -283,6 +327,21 @@ public sealed class DropshipNavigationBui : BoundUserInterface
         _window.LockdownButtonAft.Text = aftStatus ? "Unlock Aft" : "Lock Aft";
         _window.LockdownButtonPort.Text = portStatus ? "Unlock Port" : "Lock Port";
         _window.LockdownButtonStarboard.Text = starboardStatus ? "Unlock Starboard" : "Lock Starboard";
+    }
+
+    private void RefreshLaunchAlarmStatus(bool launchAlarmStatus)
+    {
+        if (_window == null)
+            return;
+
+        _window.LaunchAlarmButton.Text = launchAlarmStatus ? "Stop Alarm" : "Start Alarm";
+    }
+
+    private DropshipNavigationComputerComponent? GetNavigationComputer()
+    {
+        return _entities.TryGetComponent(Owner, out DropshipNavigationComputerComponent? computer)
+            ? computer
+            : null;
     }
 
     public void Update()

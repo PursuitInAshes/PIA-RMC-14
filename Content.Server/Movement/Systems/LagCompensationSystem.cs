@@ -11,16 +11,16 @@ namespace Content.Server.Movement.Systems;
 /// Stores a buffer of previous positions of the relevant entity.
 /// Can be used to check the entity's position at a recent point in time.
 /// </summary>
-public sealed class LagCompensationSystem : EntitySystem
+public sealed partial class LagCompensationSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     // I figured 500 ping is max, so 1.5 is 750.
     // Max ping I've had is 350ms from aus to spain.
     public TimeSpan BufferTime = TimeSpan.FromMilliseconds(750);
 
     // RMC14
-    [Dependency] private readonly RMCLagCompensationSystem _rmcLagCompensation = default!;
+    [Dependency] private RMCLagCompensationSystem _rmcLagCompensation = default!;
 
     public override void Initialize()
     {
@@ -77,7 +77,11 @@ public sealed class LagCompensationSystem : EntitySystem
         var ping = pSession.Channel.Ping;
         // Use 1.5 due to the trip buffer.
         var offset = _timing.CurTick - _rmcLagCompensation.GetLastRealTick(pSession.UserId).Value;
-        var sentTime = _timing.CurTime - offset.Value * _timing.TickPeriod;
+        var offsetTime = offset.Value * _timing.TickPeriod;
+        if (offsetTime > BufferTime)
+            offsetTime = TimeSpan.Zero;
+
+        var sentTime = _timing.CurTime - offsetTime;
 
         TimeSpan? found = null;
         foreach (var pos in lag.Positions)

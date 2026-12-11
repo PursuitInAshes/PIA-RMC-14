@@ -35,7 +35,7 @@
           radius: 1.5
         hard: false
         layer:
-        - SmallMobLayer
+        - Opaque
         mask:
         - MobLayer
   - type: CollisionWake
@@ -68,8 +68,13 @@
   - type: XenoResinHole
   - type: XenoAnnounceStructureDestruction
     messageID: rmc-xeno-construction-resin-hole-destroyed
+    structureName: empty
   - type: Damageable
     damageContainer: StructuralXeno
+  - type: ExplosionResistance
+    worn: false
+    damageCoefficientOverrides:
+      RMCMortarFrag: 0.85
   - type: Destructible
     thresholds:
     - trigger:
@@ -87,6 +92,7 @@
   - type: StepTrigger
     requiredTriggeredSpeed: 0
     intersectRatio: 0.1
+    ignoreWeightless: true
   - type: RMCNightVisionVisible
     priority: -1
   - type: Corrodible
@@ -94,3 +100,4 @@
   - type: XenoConstruct
   - type: RequireProjectileTarget
   - type: DeletedByWeedKiller
+  - type: XenoChargeDontHit

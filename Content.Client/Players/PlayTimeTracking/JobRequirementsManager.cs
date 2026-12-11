@@ -19,15 +19,15 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.Players.PlayTimeTracking;
 
-public sealed class JobRequirementsManager : ISharedPlaytimeManager
+public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
 {
-    [Dependency] private readonly IBaseClient _client = default!;
-    [Dependency] private readonly IClientNetManager _net = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly IEntityManager _entManager = default!;
-    [Dependency] private readonly IPlayerManager _playerManager = default!;
-    [Dependency] private readonly IPrototypeManager _prototypes = default!;
-    [Dependency] private readonly RMCPlayTimeManager _rmcPlayTime = default!;
+    [Dependency] private IBaseClient _client = default!;
+    [Dependency] private IClientNetManager _net = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IEntityManager _entManager = default!;
+    [Dependency] private IPlayerManager _playerManager = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private RMCPlayTimeManager _rmcPlayTime = default!;
 
     private readonly Dictionary<string, TimeSpan> _roles = new();
     private readonly List<string> _roleBans = new();
@@ -95,6 +95,26 @@ public sealed class JobRequirementsManager : ISharedPlaytimeManager
         Updated?.Invoke();
     }
 
+    // RMC14-Whitelist-Tweak-Start
+    private bool IsWhitelistedInternal(string jobId)
+    {
+        if (_jobWhitelists.Contains(jobId))
+            return true;
+
+        if (!_prototypes.TryIndex<JobPrototype>(jobId, out var jobPrototype))
+        {
+            _sawmill.Error($"Failed to index job prototype {jobId} during whitelist check. Assuming not whitelisted");
+            return false;
+        }
+
+        if (jobPrototype.WhitelistParent != null)
+        {
+            return IsWhitelistedInternal(jobPrototype.WhitelistParent.Value.Id);
+        }
+
+        return false;
+    }
+    // RMC14-Whitelist-Tweak-End
     public bool IsAllowed(JobPrototype job, HumanoidCharacterProfile? profile, [NotNullWhen(false)] out FormattedMessage? reason)
     {
         reason = null;
@@ -151,8 +171,13 @@ public sealed class JobRequirementsManager : ISharedPlaytimeManager
         if (!_cfg.GetCVar(CCVars.GameRoleWhitelist))
             return true;
 
-        if (job.Whitelisted && !_jobWhitelists.Contains(job.ID))
+        // RMC14-Whitelist-Tweak-Start
+        if (job.Whitelisted)
         {
+            if (IsWhitelistedInternal(job.ID))
+                return true;
+        // RMC14-Whitelist-Tweak-Start
+
             reason = FormattedMessage.FromUnformatted(Loc.GetString("role-not-whitelisted"));
             return false;
         }
@@ -179,10 +204,9 @@ public sealed class JobRequirementsManager : ISharedPlaytimeManager
 
         foreach (var job in jobsToMap)
         {
-            if (job.PlayTimeTracker is not { } trackerProtoId)
-                continue;
-
-            validTrackers.Add(trackerProtoId);
+            // RMC14
+            validTrackers.Add(job.PlayTimeTracker);
+            // RMC14
         }
 
         foreach (var trackerProtoId in validTrackers)

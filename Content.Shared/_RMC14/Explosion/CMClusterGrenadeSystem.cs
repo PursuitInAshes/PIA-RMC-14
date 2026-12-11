@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using Content.Shared.Projectiles;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Timing;
@@ -6,9 +6,9 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared._RMC14.Explosion;
 
-public sealed class CMClusterGrenadeSystem : EntitySystem
+public sealed partial class CMClusterGrenadeSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private EntityQuery<UserLimitHitsComponent> _userLimits;
 
@@ -28,10 +28,10 @@ public sealed class CMClusterGrenadeSystem : EntitySystem
             var projectile = EnsureComp<ProjectileLimitHitsComponent>(spawned);
 
             if (ent.Comp.IgnoreFirstHit)
-                projectile.IgnoredEntities = args.HitEntities;
+                projectile.IgnoredEntities = new(args.HitEntities);
 
             projectile.Limit = ent.Comp.Limit;
-            projectile.OriginEntity = args.OriginEntity;
+            projectile.OriginEntityId = args.OriginEntity.Id;
             Dirty(spawned, projectile);
         }
     }
@@ -47,7 +47,7 @@ public sealed class CMClusterGrenadeSystem : EntitySystem
             return;
         }
 
-        limit.HitBy.Add(new Hit(GetNetEntity(ent.Comp.OriginEntity), _timing.CurTime + limit.Expire, ent.Comp.ExtraId));
+        limit.HitBy.Add(new Hit(ent.Comp.OriginEntityId, _timing.CurTime + limit.Expire, ent.Comp.ExtraId));
         Dirty(args.Target, limit);
     }
 
@@ -75,9 +75,9 @@ public sealed class CMClusterGrenadeSystem : EntitySystem
                 continue;
 
             // TODO RMC14 save me from this if statement
-            if (GetEntity(hit.Id) == projectile.Comp.OriginEntity &&
+            if (hit.Id == projectile.Comp.OriginEntityId &&
                 (hit.ExtraId == null || hit.ExtraId == projectile.Comp.ExtraId) ||
-                hit.Id == GetNetEntity(projectile.Owner) &&
+                hit.Id == projectile.Owner.Id &&
                 (hit.ExtraId == null || hit.ExtraId == projectile.Comp.ExtraId) &&
                 hit.ExpireAt > time)
             {

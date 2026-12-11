@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Shared._RMC14.Areas;
 using Content.Shared._RMC14.Dropship.Utility.Events;
+using Content.Shared._RMC14.Dropship.Utility.Systems;
 using Content.Shared._RMC14.Dropship.Weapon;
 using Content.Shared._RMC14.Marines.Skills;
 using Content.Shared._RMC14.Xenonids;
@@ -20,17 +21,16 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared._RMC14.Medical.MedevacStretcher;
 
-public sealed class MedevacStretcherSystem : EntitySystem
+public sealed partial class MedevacStretcherSystem : EntitySystem
 {
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly AreaSystem _areas = default!;
-    [Dependency] private readonly SharedDropshipWeaponSystem _dropshipWeapon = default!;
-    [Dependency] private readonly IMapManager _mapManager = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SkillsSystem _skills = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private AreaSystem _areas = default!;
+    [Dependency] private SharedDropshipWeaponSystem _dropshipWeapon = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SkillsSystem _skills = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     private static readonly EntProtoId<SkillDefinitionComponent> SkillType = "RMCSkillMedical";
     private const int MinimumRequiredSkill = 1;
@@ -44,17 +44,18 @@ public sealed class MedevacStretcherSystem : EntitySystem
         SubscribeLocalEvent<MedevacStretcherComponent, InteractHandEvent>(OnInteract);
         SubscribeLocalEvent<MedevacStretcherComponent, StrappedEvent>(OnStrapped);
         SubscribeLocalEvent<MedevacStretcherComponent, UnstrappedEvent>(OnStrapped);
+        SubscribeLocalEvent<MedevacStretcherComponent, MedevacFailedEvent>(OnMedevacFailed);
     }
 
-    public void Medevac(Entity<MedevacStretcherComponent> ent, EntityUid medevacEntity)
+    public bool TryMedevac(Entity<MedevacStretcherComponent> ent, EntityUid medevacEntity)
     {
         if (_net.IsClient)
-            return;
+            return false;
 
         if (!TryComp(ent.Owner, out StrapComponent? strap) ||
             strap.BuckledEntities.Count == 0)
         {
-            return;
+            return false;
         }
 
         foreach (var buckled in strap.BuckledEntities)
@@ -63,6 +64,7 @@ public sealed class MedevacStretcherSystem : EntitySystem
         }
 
         _appearance.SetData(ent, MedevacStretcherVisuals.MedevacingState, false);
+        return true;
     }
 
     private void OnExamine(Entity<MedevacStretcherComponent> ent, ref ExaminedEvent args)
@@ -123,6 +125,11 @@ public sealed class MedevacStretcherSystem : EntitySystem
         args.ReadyForMedevac = true;
     }
 
+    private void OnMedevacFailed(Entity<MedevacStretcherComponent> ent, ref MedevacFailedEvent args)
+    {
+        _appearance.SetData(ent.Owner, MedevacStretcherVisuals.MedevacingState, false);
+    }
+
     private void OnInteract(Entity<MedevacStretcherComponent> ent, ref InteractHandEvent args)
     {
         if (HasComp<XenoComponent>(args.User))
@@ -165,7 +172,7 @@ public sealed class MedevacStretcherSystem : EntitySystem
             return;
 
         var stretcherCoords = stretcher.ToCoordinates();
-        var snappedCoords = stretcher.ToCoordinates().SnapToGrid(EntityManager, _mapManager);
+        var snappedCoords = stretcher.ToCoordinates().SnapToGrid(EntityManager);
         if (!_dropshipWeapon.CasDebug &&
             (!_areas.TryGetArea(snappedCoords, out var stretcherArea, out _) ||
             !stretcherArea.Value.Comp.Medevac))

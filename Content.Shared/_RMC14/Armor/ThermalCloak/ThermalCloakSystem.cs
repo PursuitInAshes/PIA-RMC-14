@@ -28,17 +28,17 @@ namespace Content.Shared._RMC14.Armor.ThermalCloak;
 /// <summary>
 /// Handles Thermal Cloak's cloaking ability
 /// </summary>
-public sealed class ThermalCloakSystem : EntitySystem
+public sealed partial class ThermalCloakSystem : EntitySystem
 {
-    [Dependency] private readonly SharedActionsSystem _actions = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedHumanoidAppearanceSystem _humanoidSystem = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly EntityWhitelistSystem _whitelist = default!;
-    [Dependency] private readonly INetManager _net = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedHumanoidAppearanceSystem _humanoidSystem = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private INetManager _net = default!;
 
     public override void Initialize()
     {
@@ -75,9 +75,15 @@ public sealed class ThermalCloakSystem : EntitySystem
         if (args.Handled)
             return;
 
+        var invisibilityAttemptEvent = new ToggleInvisibilityAttemptEvent();
+        RaiseLocalEvent(args.Performer, ref invisibilityAttemptEvent);
+
+        if (invisibilityAttemptEvent.Cancelled)
+            return;
+
         args.Handled = true;
 
-        if (!_whitelist.IsValid(ent.Comp.Whitelist, args.Performer))
+        if (!_whitelist.IsWhitelistPass(ent.Comp.Whitelist, args.Performer))
         {
             var popup = Loc.GetString("cm-gun-unskilled", ("gun", ent.Owner));
             _popup.PopupClient(popup, args.Performer, args.Performer, PopupType.SmallCaution);
@@ -122,10 +128,14 @@ public sealed class ThermalCloakSystem : EntitySystem
         {
             var activeInvisibility = EnsureComp<EntityActiveInvisibleComponent>(user);
             activeInvisibility.Opacity = ent.Comp.Opacity;
+            activeInvisibility.GreyFactor = ent.Comp.GreyFactor;
+            activeInvisibility.DarkFactor = ent.Comp.DarkFactor;
             Dirty(user, activeInvisibility);
 
             ent.Comp.Enabled = true;
             turnInvisible.Enabled = true;
+            Dirty(ent.Owner, ent.Comp);
+            Dirty(user, turnInvisible);
             if (HasComp<InstantActionComponent>(ent.Comp.Action) &&
                 TryComp(ent.Comp.Action, out ActionComponent? action))
             {
@@ -160,6 +170,8 @@ public sealed class ThermalCloakSystem : EntitySystem
             ent.Comp.Enabled = false;
             turnInvisible.Enabled = false;
 
+            Dirty(ent.Owner, ent.Comp);
+            Dirty(user, turnInvisible);
             if (forced)
             {
                 if (HasComp<InstantActionComponent>(ent.Comp.Action) &&
@@ -298,3 +310,6 @@ public sealed class ThermalCloakSystem : EntitySystem
         Spawn(cloakProtoId, coordinates, rotation: rotation);
     }
 }
+
+[ByRefEvent]
+public record struct ToggleInvisibilityAttemptEvent(bool Cancelled = false);

@@ -98,6 +98,10 @@
   id: RMCPodDoor
   description: That looks like it doesn't open easily. Maybe look for a button or use a breaching charge?
   components:
+  - type: VehicleSmashable
+    minContinueWeightClass: Heavy
+    smashSound:
+      path: /Audio/_RMC14/Effects/metal_crash.ogg
   - type: Door
     canPry: true
   - type: XenoCrusherChargable
@@ -109,6 +113,44 @@
   components:
   - type: Sprite
     sprite: _RMC14/Structures/Doors/Shutters/Almayer/poddoor.rsi
+  - type: MinimapColor
+    color: "#451e5eb8"
+
+- type: entity
+  parent: RMCPodDoorAlmayer
+  id: RMCShuttleExternalHangarPodDoor
+  suffix: Shuttle, External Hangar
+  components:
+  - type: FTLBeacon
+  - type: DropshipDestination
+    dockBounds: "-6,-10.5,6,8.5"
+    reserved: true
+    landingClasses: [ ExternalHangar ]
+    landingTags: [ mainship, ert, external_hangar ]
+  - type: FTLSmashImmune
+  - type: NoFTL
+  - type: ApcPowerReceiver
+    powerLoad: 0
+    needsPower: false
+  - type: RMCPowerReceiver
+    idleLoad: 0
+    activeLoad: 0
+  - type: RMCDockingPortAirlockControl
+    airlockTags: [ RMCShuttleAirlockExternalHangar ]
+    searchRadius: 8
+  - type: Tag
+    tags:
+    - RMCShuttleAirlockExternalHangar
+
+- type: entity
+  parent: RMCPodDoor
+  id: RMCPodDoorAlmayerBlendedLiaison
+  suffix: Poddoor, Blended, Liaison
+  name: reinforced hull
+  description: A reinforced metal wall used to separate rooms and make up the ship.
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/Doors/Shutters/Almayer/liaison_poddoor.rsi
   - type: MinimapColor
     color: "#451e5eb8"
 
@@ -177,10 +219,13 @@
     sprite: _RMC14/Structures/Doors/Shutters/Hybrisa/redpoddoor.rsi
   - type: MinimapColor
     color: "#451e5eb8"
+  - type: Corrodible
+    isCorrodible: false
 
 - type: entity
   parent: RMCPodDoorIndestructible
   id: RMCPodDoorHybrisaIndestructibleUltra
+  description: A heavily reinforced metal-alloy door, designed to be virtually indestructible—nothing can penetrate its defenses.
   suffix: Indestructible
   components:
   - type: Sprite
@@ -189,6 +234,28 @@
     color: "#451e5eb8"
   - type: Corrodible
     isCorrodible: false
+  - type: ApcPowerReceiver
+    needsPower: false
+  - type: RMCPowerReceiver
+    idleLoad: 0
+    activeLoad: 0
+
+- type: entity
+  parent: RMCPodDoorHybrisaIndestructibleUltra
+  id: RMCPodDoorHybrisaIndestructibleUltraOpen
+  description: A heavily reinforced metal-alloy door, designed to be virtually indestructible—nothing can penetrate its defenses.
+  suffix: Indestructible, Open
+  components:
+  - type: Door
+    state: Open
+  - type: Occluder
+    enabled: false
+  - type: Physics
+    canCollide: false
+  - type: Airtight
+    airBlocked: false
+  - type: RadiationBlocker
+    enabled: false
 
 - type: entity
   parent: RMCPodDoorAlmayer

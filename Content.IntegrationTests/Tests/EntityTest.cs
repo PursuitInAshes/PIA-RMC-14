@@ -31,7 +31,6 @@ namespace Content.IntegrationTests.Tests
             var server = pair.Server;
 
             var entityMan = server.ResolveDependency<IEntityManager>();
-            var mapManager = server.ResolveDependency<IMapManager>();
             var prototypeMan = server.ResolveDependency<IPrototypeManager>();
             var mapSystem = entityMan.System<SharedMapSystem>();
 
@@ -44,6 +43,8 @@ namespace Content.IntegrationTests.Tests
                     .Where(p => !pair.IsTestPrototype(p))
                     .Where(p => !p.Components.ContainsKey("MapGrid")) // This will smash stuff otherwise.
                     .Where(p => !p.Components.ContainsKey("RoomFill")) // This comp can delete all entities, and spawn others
+                    .Where(p => !p.Components.ContainsKey("HiveKingCocoon")) // Spawns an (audio) announcement.
+                    .Where(p => !p.Components.ContainsKey("HivePylon")) // Spawn an (audio) announcement on deletion.
                     .Select(p => p.ID)
                     .ToList();
             });
@@ -60,11 +61,11 @@ namespace Content.IntegrationTests.Tests
                     foreach (var spawn in chunk)
                     {
                         mapSystem.CreateMap(out var mapId);
-                        var grid = mapManager.CreateGridEntity(mapId);
+                        var grid = mapSystem.CreateGridEntity(mapId);
                         // TODO: Fix this better in engine.
                         mapSystem.SetTile(grid.Owner, grid.Comp, Vector2i.Zero, new Tile(1));
                         var coord = new EntityCoordinates(grid.Owner, 0, 0);
-                        entityMan.SpawnEntity(spawn, coord);
+                        entityMan.SpawnAttachedTo(spawn, coord);
                     }
                 });
 
@@ -87,10 +88,17 @@ namespace Content.IntegrationTests.Tests
                             entityMan.DeleteEntity(uid);
                     }
 
-                    Assert.That(entityMan.EntityCount, Is.Zero);
+                    Assert.Multiple(() =>
+                    {
+                        foreach (var (uid, meta) in Query<MetaDataComponent>(entityMan))
+                        {
+                            Assert.Fail($"Failed to delete {meta.EntityPrototype}, NAME: {meta.EntityName}");
+                        }
+
+                        Assert.That(entityMan.EntityCount, Is.Zero, $"One of these prototypes is to blame: {string.Join(",", chunk)}");
+                    });
                 });
 
-                GC.Collect();
             }
 
             await pair.CleanReturnAsync();
@@ -124,7 +132,7 @@ namespace Content.IntegrationTests.Tests
                     .ToList();
                 foreach (var protoId in protoIds)
                 {
-                    entityMan.SpawnEntity(protoId, map.GridCoords);
+                    entityMan.SpawnAttachedTo(protoId, map.GridCoords);
                 }
             });
             await server.WaitRunTicks(15);
@@ -169,7 +177,6 @@ namespace Content.IntegrationTests.Tests
 
             var cfg = server.ResolveDependency<IConfigurationManager>();
             var prototypeMan = server.ResolveDependency<IPrototypeManager>();
-            var mapManager = server.ResolveDependency<IMapManager>();
             var sEntMan = server.ResolveDependency<IEntityManager>();
             var mapSys = server.System<SharedMapSystem>();
 
@@ -180,6 +187,8 @@ namespace Content.IntegrationTests.Tests
                 .Where(p => !p.Abstract)
                 .Where(p => !pair.IsTestPrototype(p))
                 .Where(p => !p.Components.ContainsKey("MapGrid")) // This will smash stuff otherwise.
+                .Where(p => !p.Components.ContainsKey("HiveKingCocoon")) // Spawns an (audio) announcement.
+                .Where(p => !p.Components.ContainsKey("HivePylon")) // Spawn an (audio) announcement on deletion.
                 .Select(p => p.ID)
                 .ToList();
 
@@ -196,8 +205,8 @@ namespace Content.IntegrationTests.Tests
                     foreach (var protoId in chunk)
                     {
                         mapSys.CreateMap(out var mapId);
-                        var grid = mapManager.CreateGridEntity(mapId);
-                        var ent = sEntMan.SpawnEntity(protoId, new EntityCoordinates(grid.Owner, 0.5f, 0.5f));
+                        var grid = mapSys.CreateGridEntity(mapId);
+                        var ent = sEntMan.SpawnAttachedTo(protoId, new EntityCoordinates(grid.Owner, 0.5f, 0.5f));
                         foreach (var (_, component) in sEntMan.GetNetComponents(ent))
                         {
                             sEntMan.Dirty(ent, component);
@@ -231,10 +240,17 @@ namespace Content.IntegrationTests.Tests
                             sEntMan.DeleteEntity(uid);
                     }
 
-                    Assert.That(sEntMan.EntityCount, Is.Zero);
+                    Assert.Multiple(() =>
+                    {
+                        foreach (var (uid, meta) in Query<MetaDataComponent>(sEntMan))
+                        {
+                            Assert.Fail($"Failed to delete {meta.EntityPrototype}, NAME: {meta.EntityName}");
+                        }
+
+                        Assert.That(sEntMan.EntityCount, Is.Zero, $"One of these prototypes is to blame: {string.Join(",", chunk)}");
+                    });
                 });
 
-                GC.Collect();
             }
 
             await pair.CleanReturnAsync();
@@ -287,6 +303,10 @@ namespace Content.IntegrationTests.Tests
                 // RMC14
                 "ActivateDropshipWeaponOnSpawn",
                 "AmbientSound",
+                "HiveKingCocoon",
+                "AutoAssignHive", // May spawn a hive
+                "XenoDespoilerAcidBarrageProjectile", // Spawns lingering acid
+                "RandomTimedDespawn"
                 // RMC14
             };
 
@@ -326,7 +346,7 @@ namespace Content.IntegrationTests.Tests
                     var serverEntities = new HashSet<EntityUid>(Entities(server.EntMan));
                     var clientEntities = new HashSet<EntityUid>(Entities(client.EntMan));
                     EntityUid uid = default;
-                    await server.WaitPost(() => uid = server.EntMan.SpawnEntity(protoId, coords));
+                    await server.WaitPost(() => uid = server.EntMan.Spawn(protoId, coords));
                     await pair.RunTicksSync(3);
 
                     // If the entity deleted itself, check that it didn't spawn other entities
@@ -465,7 +485,7 @@ namespace Content.IntegrationTests.Tests
                             continue;
                         }
 
-                        var entity = entityManager.SpawnEntity(null, testLocation);
+                        var entity = entityManager.SpawnAttachedTo(null, testLocation);
 
                         Assert.That(entityManager.GetComponent<MetaDataComponent>(entity).EntityInitialized);
 

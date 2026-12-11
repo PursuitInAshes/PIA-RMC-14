@@ -5,11 +5,11 @@ using Robust.Shared.Audio.Systems;
 
 namespace Content.Client.Light.EntitySystems;
 
-public sealed class ExpendableLightVisualizerSystem : VisualizerSystem<ExpendableLightComponent>
+public sealed partial class ExpendableLightVisualizerSystem : VisualizerSystem<ExpendableLightComponent>
 {
-    [Dependency] private readonly PointLightSystem _pointLightSystem = default!;
-    [Dependency] private readonly SharedAudioSystem _audioSystem = default!;
-    [Dependency] private readonly LightBehaviorSystem _lightBehavior = default!;
+    [Dependency] private PointLightSystem _pointLightSystem = default!;
+    [Dependency] private SharedAudioSystem _audioSystem = default!;
+    [Dependency] private LightBehaviorSystem _lightBehavior = default!;
 
     public override void Initialize()
     {
@@ -18,15 +18,13 @@ public sealed class ExpendableLightVisualizerSystem : VisualizerSystem<Expendabl
         SubscribeLocalEvent<ExpendableLightComponent, ComponentShutdown>(OnLightShutdown);
     }
 
-    private void OnLightShutdown(EntityUid uid, ExpendableLightComponent component, ComponentShutdown args)
+    private void OnLightShutdown(EntityUid uid, ExpendableLightComponent component, ref ComponentShutdown args)
     {
         component.PlayingStream = _audioSystem.Stop(component.PlayingStream);
     }
 
     protected override void OnAppearanceChange(EntityUid uid, ExpendableLightComponent comp, ref AppearanceChangeEvent args)
     {
-        if (args.Sprite == null)
-            return;
 
         if (AppearanceSystem.TryGetData<string>(uid, ExpendableLightVisuals.Behavior, out var lightBehaviourID, args.Component)
             && TryComp<LightBehaviourComponent>(uid, out var lightBehaviour))
@@ -43,15 +41,27 @@ public sealed class ExpendableLightVisualizerSystem : VisualizerSystem<Expendabl
             }
         }
 
+		// RMC14
+        if (args.Sprite == null || !SpriteSystem.LayerExists((uid, args.Sprite), ExpendableLightVisualLayers.Overlay))
+            return;
+
         if (!AppearanceSystem.TryGetData<ExpendableLightState>(uid, ExpendableLightVisuals.State, out var state, args.Component))
             return;
 
         switch (state)
         {
             case ExpendableLightState.Lit:
-                _audioSystem.Stop(comp.PlayingStream);
-                comp.PlayingStream = _audioSystem.PlayPvs(
-                    comp.LoopedSound, uid)?.Entity;
+            case ExpendableLightState.PhaseOne:
+            case ExpendableLightState.PhaseTwo:
+            case ExpendableLightState.PhaseThree:
+            case ExpendableLightState.PhaseFour:
+            case ExpendableLightState.PhaseFive:
+            case ExpendableLightState.Fading:
+                if (state != ExpendableLightState.PhaseOne)
+                    comp.PlayingStream = _audioSystem.Stop(comp.PlayingStream);
+
+                if (state == ExpendableLightState.Lit)
+                    comp.PlayingStream = _audioSystem.PlayPvs(comp.LoopedSound, uid)?.Entity;
 
                 if (SpriteSystem.LayerMapTryGet((uid, args.Sprite), ExpendableLightVisualLayers.Overlay, out var layerIdx, true))
                 {
@@ -73,7 +83,14 @@ public sealed class ExpendableLightVisualizerSystem : VisualizerSystem<Expendabl
                 break;
             case ExpendableLightState.Dead:
                 comp.PlayingStream = _audioSystem.Stop(comp.PlayingStream);
-                if (SpriteSystem.LayerMapTryGet((uid, args.Sprite), ExpendableLightVisualLayers.Overlay, out layerIdx, true))
+
+                //RMC14
+                var spentLayer = ExpendableLightVisualLayers.Base;
+                if (comp.UsesOverlay)
+                    spentLayer = ExpendableLightVisualLayers.Overlay;
+                //RMC14
+
+                if (SpriteSystem.LayerMapTryGet((uid, args.Sprite), spentLayer, out layerIdx, true))
                 {
                     if (!string.IsNullOrWhiteSpace(comp.IconStateSpent))
                         SpriteSystem.LayerSetRsiState((uid, args.Sprite), layerIdx, comp.IconStateSpent);

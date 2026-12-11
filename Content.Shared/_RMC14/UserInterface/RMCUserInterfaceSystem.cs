@@ -4,9 +4,9 @@ using JetBrains.Annotations;
 
 namespace Content.Shared._RMC14.UserInterface;
 
-public sealed class RMCUserInterfaceSystem : EntitySystem
+public sealed partial class RMCUserInterfaceSystem : EntitySystem
 {
-    [Dependency] private readonly EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
 
     private readonly List<(Entity<UserInterfaceComponent?> Ent, Action<Entity<UserInterfaceComponent?>, RMCUserInterfaceSystem> Act)> _toRefresh = new();
 
@@ -65,7 +65,7 @@ public sealed class RMCUserInterfaceSystem : EntitySystem
                 if (system.TerminatingOrDeleted(uiEnt))
                     return;
 
-                if (!system.Resolve(uiEnt, ref uiEnt.Comp))
+                if (!system.Resolve(uiEnt, ref uiEnt.Comp, false))
                     return;
 
                 foreach (var bui in uiEnt.Comp.ClientOpenInterfaces.Values)

@@ -8,10 +8,10 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared._RMC14.Body;
 
-public abstract class SharedRMCBloodstreamSystem : EntitySystem
+public abstract partial class SharedRMCBloodstreamSystem : EntitySystem
 {
-    [Dependency] private readonly RMCReagentSystem _rmcReagent = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solution = default!;
+    [Dependency] private RMCReagentSystem _rmcReagent = default!;
+    [Dependency] private SharedSolutionContainerSystem _solution = default!;
 
     private readonly List<ReagentId> _reagentsToRemove = new();
 
@@ -67,5 +67,32 @@ public abstract class SharedRMCBloodstreamSystem : EntitySystem
             return;
 
         _solution.RemoveReagent(solutionEnt, reagentId, amount);
+    }
+
+    public bool RemoveBloodstreamAlcohols(EntityUid body, FixedPoint2 amount)
+    {
+        if (!TryGetChemicalSolution(body, out var solutionEnt, out _))
+            return false;
+
+        _reagentsToRemove.Clear();
+        foreach (var content in solutionEnt.Comp.Solution.Contents)
+        {
+            if (!_rmcReagent.TryIndex(content.Reagent, out var reagent))
+                continue;
+
+            if (!reagent.Alcohol)
+                continue;
+
+            _reagentsToRemove.Add(content.Reagent);
+        }
+
+        var alcoholRemoved = _reagentsToRemove.Count > 0;
+
+        foreach (var remove in _reagentsToRemove)
+        {
+            _solution.RemoveReagent(solutionEnt, remove, amount);
+        }
+
+        return alcoholRemoved;
     }
 }

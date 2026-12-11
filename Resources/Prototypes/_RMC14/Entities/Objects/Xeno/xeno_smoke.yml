@@ -1,4 +1,4 @@
-﻿- type: entity
+- type: entity
   id: RMCSmokeAcid
   name: acid gas
   categories: [ HideSpawnMenu ]
@@ -31,9 +31,10 @@
   - type: ActiveEdgeSpreader
   - type: EdgeSpreader
     id: RMCSmokeAcid
+    spreadDelay: 0.6
   - type: EvenSmoke
-    spawn: RMCSmokeAcid
     range: 3
+    rangeMultipliesRegularDamage: true
   - type: DamageOverTime
     affectsDead: false
     affectsInfectedNested: false
@@ -43,7 +44,7 @@
         Asphyxiation: 3
     damage:
       types:
-        Heat: 35
+        Heat: 17.5
     barricadeDamage:
       types:
         Heat: 8.5
@@ -51,6 +52,12 @@
       components:
       - Marine
       - Xeno
+      - Vehicle
+    multipliers:
+    - multiplier: 2
+      whitelist:
+        components:
+        - Vehicle
   - type: DeleteOnExplosion # so this is supposed to be random depending on the explosion severity but uhhh hahAHAHA help
 
 - type: entity
@@ -86,8 +93,8 @@
   - type: ActiveEdgeSpreader
   - type: EdgeSpreader
     id: RMCSmokeNeurotoxin
+    spreadDelay: 0.5
   - type: EvenSmoke
-    spawn: RMCSmokeNeurotoxin
     range: 4
   - type: NeurotoxinInjector
     neuroPerSecond: 6
@@ -105,7 +112,7 @@
   - type: DamageOverTime
     affectsDead: false
     affectsInfectedNested: false
-    damage:
+    armorPiercingDamage:
       types:
         Asphyxiation: 5
     whitelist:
@@ -145,6 +152,44 @@
   - type: Appearance
   - type: DeleteOnExplosion
 
+- type: entity
+  id: RMCSmokeKingDoom
+  name: king doom
+  components:
+  - type: Transform
+    anchored: true
+  - type: Physics
+  - type: Fixtures
+    fixtures:
+      fix1:
+        hard: false
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.4"
+        mask:
+        - MobMask
+        layer:
+        - MidImpassable
+  - type: Sprite
+    sprite: _RMC14/Effects/effects.rsi
+    state: sparks
+    color: "#000000"
+    drawdepth: Puddles #BELOW_OBJ_LAYER, below items and mobs and structures, above the floor and open doors
+  - type: TimedDespawn
+    lifetime: 5
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: Appearance
+  - type: DeleteOnExplosion
+  - type: EdgeSpreader
+    id: RMCSmokeKingDoom
+    spreadDelay: 0.1
+  - type: ActiveEdgeSpreader
+  - type: EvenSmoke
+    range: 7
+
+
 
 - type: entity
   parent: RMCSmokeAcid
@@ -153,7 +198,6 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: EvenSmoke
-    spawn: RMCSmokeAcidShroud
     range: 1
 
 - type: entity
@@ -163,7 +207,6 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: EvenSmoke
-    spawn: RMCSmokeNeurotoxinShroud
     range: 1
 
 - type: entity
@@ -173,8 +216,11 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: EvenSmoke
-    spawn: RMCSmokeAcidDeathcloud
     range: 2
+
+- type: edgeSpreader
+  id: RMCSmokeKingDoom
+  updatesPerSecond: 2
 
 - type: edgeSpreader
   id: RMCSmokeAcid

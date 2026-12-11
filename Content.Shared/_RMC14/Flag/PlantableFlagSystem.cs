@@ -13,22 +13,26 @@ using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared._RMC14.Flag;
 
-public sealed class PlantableFlagSystem : EntitySystem
+public sealed partial class PlantableFlagSystem : EntitySystem
 {
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedCombatModeSystem _combatMode = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly EntityLookupSystem _entityLookup = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly RMCMapSystem _rmcMap = default!;
-    [Dependency] private readonly SharedRMCSpriteSystem _rmcSprite = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedCombatModeSystem _combatMode = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private EntityLookupSystem _entityLookup = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private RMCMapSystem _rmcMap = default!;
+    [Dependency] private SharedRMCSpriteSystem _rmcSprite = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private GunIFFSystem _gunIFF = default!;
+
+    private readonly HashSet<EntProtoId<IFFFactionComponent>> _userFactions = new();
 
     public override void Initialize()
     {
@@ -81,14 +85,20 @@ public sealed class PlantableFlagSystem : EntitySystem
         {
             sound = ent.Comp.RaisedCombatSound;
             if (TryComp(args.User, out UserIFFComponent? userIff) &&
-                userIff.Faction != null)
+                _gunIFF.TryGetFactions((args.User, userIff), _userFactions))
             {
                 var allies = 0;
                 var inRange = _entityLookup.GetEntitiesInRange<UserIFFComponent>(args.User.ToCoordinates(), ent.Comp.AlliesRange);
                 foreach (var inRangeEnt in inRange)
                 {
-                    if (userIff.Faction == inRangeEnt.Comp.Faction)
+                    foreach (var faction in _userFactions)
+                    {
+                        if (_gunIFF.IsInFaction((inRangeEnt.Owner, inRangeEnt.Comp), faction))
+                        {
                         allies++;
+                            break;
+                        }
+                    }
 
                     if (allies >= ent.Comp.AlliesRequired)
                     {

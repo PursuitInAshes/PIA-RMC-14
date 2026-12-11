@@ -9,10 +9,10 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared.Movement.Systems
 {
-    public sealed class MovementSpeedModifierSystem : EntitySystem
+    public sealed partial class MovementSpeedModifierSystem : EntitySystem
     {
-        [Dependency] private readonly IGameTiming _timing = default!;
-        [Dependency] private   readonly IConfigurationManager _configManager = default!;
+        [Dependency] private IGameTiming _timing = default!;
+        [Dependency] private IConfigurationManager _configManager = default!;
 
         private float _frictionModifier;
         private float _airDamping;
@@ -37,8 +37,8 @@ namespace Content.Shared.Movement.Systems
             ent.Comp.WeightlessFrictionNoInput = _airDamping * ent.Comp.BaseWeightlessFriction;
             ent.Comp.OffGridFriction = _offGridDamping * ent.Comp.BaseWeightlessFriction;
             ent.Comp.Acceleration = ent.Comp.BaseAcceleration;
-            ent.Comp.Friction = _frictionModifier * ent.Comp.BaseFriction;
-            ent.Comp.FrictionNoInput = _frictionModifier * ent.Comp.BaseFriction;
+            ent.Comp.Friction = _frictionModifier * 2.5f; // RMC14 ent.Comp.BaseFriction;
+            ent.Comp.FrictionNoInput = _frictionModifier * 2.5f; // RMC14 ent.Comp.BaseFriction;
             Dirty(ent);
         }
 

@@ -1,3 +1,4 @@
+using Content.Shared.FixedPoint;
 using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 
@@ -19,10 +20,10 @@ public sealed partial class RMCPenetratingProjectileComponent : Component
     public EntityCoordinates? ShotFrom;
 
     /// <summary>
-    ///     The multiplier for range and damage loss if a membrane is hit.
+    ///     A list of net ID's already hit by this projectile.
     /// </summary>
     [DataField, AutoNetworkedField]
-    public List<EntityUid> HitTargets = new();
+    public List<int> HitTargetIds = new();
 
     /// <summary>
     ///     The amount of range lost per hit entity.
@@ -59,4 +60,37 @@ public sealed partial class RMCPenetratingProjectileComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public float MembraneMultiplier = 1f;
+
+    /// <summary>
+    ///     If the projectile lose a specific amount of damage instead of a percent.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public FixedPoint2? FixedDamageLoss;
+
+    /// <summary>
+    ///     If the projectile gets deleted at 0 damage left.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool DeleteOnZeroDamage = false;
+
+    [DataField, AutoNetworkedField]
+    public bool DeleteAfterHit = false;
+
+    /// <summary>
+    ///     The multiplier for range and damage loss if a barricade is hit.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float BarricadeMultiplier = 1.5f;
+
+    /// <summary>
+    ///     The multiplier for range and damage loss if a vehicle is hit.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float VehicleMultiplier = 1f;
+
+    /// <summary>
+    ///     The multiplier for range and damage loss if a non-mob that doesn't fall into any other category is hit.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float NonMobMultiplier = 1f;
 }

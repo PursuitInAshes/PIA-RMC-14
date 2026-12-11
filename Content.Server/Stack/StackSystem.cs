@@ -12,9 +12,9 @@ namespace Content.Server.Stack
     ///     This is a good example for learning how to code in an ECS manner.
     /// </summary>
     [UsedImplicitly]
-    public sealed class StackSystem : SharedStackSystem
+    public sealed partial class StackSystem : SharedStackSystem
     {
-        [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
+        [Dependency] private IPrototypeManager _prototypeManager = default!;
 
         public static readonly int[] DefaultSplitAmounts = { 1, 5, 10, 20, 30, 50 };
 
@@ -42,6 +42,10 @@ namespace Content.Server.Stack
         /// </summary>
         public EntityUid? Split(EntityUid uid, int amount, EntityCoordinates spawnPosition, StackComponent? stack = null)
         {
+            // #RMC Prevent splitting stacksin acid
+            if (IsAcidicStack(uid))
+                return null;
+
             if (!Resolve(uid, ref stack))
                 return null;
 
@@ -55,7 +59,7 @@ namespace Content.Server.Stack
                 : Prototype(uid)?.ID;
 
             // Set the output parameter in the event instance to the newly split stack.
-            var entity = Spawn(prototype, spawnPosition);
+            var entity = SpawnAttachedTo(prototype, spawnPosition);
 
             if (TryComp(entity, out StackComponent? stackComp))
             {
@@ -168,6 +172,10 @@ namespace Content.Server.Stack
         private void OnStackAlternativeInteract(EntityUid uid, StackComponent stack, GetVerbsEvent<AlternativeVerb> args)
         {
             if (!args.CanAccess || !args.CanInteract || args.Hands == null || stack.Count == 1)
+                return;
+
+            // #RMC Hide split verbs for acided stacks
+            if (IsAcidicStack(uid))
                 return;
 
             AlternativeVerb halve = new()

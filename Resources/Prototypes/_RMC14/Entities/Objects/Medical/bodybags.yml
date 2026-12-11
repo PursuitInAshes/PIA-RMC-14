@@ -132,6 +132,15 @@
   - type: Foldable
     folded: true
 
+# Open Body bag
+- type: entity
+  parent: CMBodyBag
+  id: RMCBodyBagOpen
+  suffix: Open
+  components:
+  - type: EntityStorage
+    open: True
+
 # Stasis bag
 - type: entity
   parent: RMCBaseStorageBag
@@ -224,12 +233,13 @@
     state: reactivetarp_closed
   - type: RMCPassiveStealth
     toggleable: true
-    minOpacity: 0.30
+    minOpacity: 0.19608 # 50/255, rounded up
     delay: 15
     unCloakDelay: 3
     whitelist:
       components:
       - Marine
+  - type: RMCHideParasiteInfectionContainerPopup
   - type: EntityStorageVisuals
     stateDoorOpen: reactivetarp_open
 
@@ -267,12 +277,13 @@
     state: scouttarp_closed
   - type: RMCPassiveStealth
     toggleable: true
-    minOpacity: 0.05
+    minOpacity: 0.03922 # 10/255, rounded up
     delay: 1.5
     unCloakDelay: 1.5
     whitelist:
       components:
       - ScoutWhitelist
+  - type: RMCHideParasiteInfectionContainerPopup
   - type: EntityStorageVisuals
     stateDoorOpen: scouttarp_open
 

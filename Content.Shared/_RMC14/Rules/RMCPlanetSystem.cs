@@ -3,12 +3,14 @@ using System.Linq;
 using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.Power;
 using Content.Shared._RMC14.TacticalMap;
+using Content.Shared._RMC14.Vehicle;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -16,16 +18,17 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared._RMC14.Rules;
 
-public sealed class RMCPlanetSystem : EntitySystem
+public sealed partial class RMCPlanetSystem : EntitySystem
 {
-    [Dependency] private readonly IComponentFactory _compFactory = default!;
-    [Dependency] private readonly IConfigurationManager _config = default!;
-    [Dependency] private readonly MapLoaderSystem _mapLoader = default!;
-    [Dependency] private readonly ISharedPlayerManager _player = default!;
-    [Dependency] private readonly IPrototypeManager _prototypes = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly SharedRMCPowerSystem _rmcPower = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private IComponentFactory _compFactory = default!;
+    [Dependency] private IConfigurationManager _config = default!;
+    [Dependency] private MapLoaderSystem _mapLoader = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private ISharedPlayerManager _player = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SharedRMCPowerSystem _rmcPower = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     private int _coordinateVariance;
     private float _hijackSongGain;
@@ -43,7 +46,7 @@ public sealed class RMCPlanetSystem : EntitySystem
 
         SubscribeLocalEvent<RMCPlanetComponent, MapInitEvent>(OnPlanetMapInit);
 
-        SubscribeLocalEvent<RMCHijackSongComponent, ComponentStartup>(OnHijackSongStartup);
+        SubscribeLocalEvent<RMCHijackSongComponent, ComponentStartup>(OnHijackSongStartup, after: new[] {typeof(SharedAudioSystem)});
 
         Subs.CVar(_config, RMCCVars.RMCPlanetCoordinateVariance, v => _coordinateVariance = v, true);
         Subs.CVar(_config, RMCCVars.VolumeGainHijackSong, SetVolumeHijack, true);
@@ -69,12 +72,20 @@ public sealed class RMCPlanetSystem : EntitySystem
 
     private void OnHijackSongStartup(Entity<RMCHijackSongComponent> ent, ref ComponentStartup args)
     {
+        if (_net.IsServer)
+            return;
+
         if (TryComp(ent, out AudioComponent? audio))
-            audio.Gain = _hijackSongGain;
+#pragma warning disable RA0002
+            audio.Params.Volume = SharedAudioSystem.GainToVolume(_hijackSongGain);
+#pragma warning restore RA0002
     }
 
     private void SetVolumeHijack(float gain)
     {
+        if (_net.IsServer)
+            return;
+
         _hijackSongGain = gain;
         var query = AllEntityQuery<RMCHijackSongComponent, AudioComponent>();
         while (query.MoveNext(out _, out _, out var audio))
@@ -87,10 +98,14 @@ public sealed class RMCPlanetSystem : EntitySystem
 
     public bool IsOnPlanet(EntityCoordinates coordinates)
     {
-        if (_rmcPlanetQuery.HasComp(_transform.GetGrid(coordinates)))
+        var grid = _transform.GetGrid(coordinates);
+        var map = _transform.GetMap(coordinates);
+        (grid, map) = ResolveOutdoor(grid, map);
+
+        if (_rmcPlanetQuery.HasComp(grid))
             return true;
 
-        if (_rmcPlanetQuery.HasComp(_transform.GetMap(coordinates)))
+        if (_rmcPlanetQuery.HasComp(map))
             return true;
 
         return false;
@@ -98,13 +113,33 @@ public sealed class RMCPlanetSystem : EntitySystem
 
     public bool IsOnPlanet(TransformComponent xform)
     {
-        if (_rmcPlanetQuery.HasComp(xform.GridUid))
+        var (grid, map) = ResolveOutdoor(xform.GridUid, xform.MapUid);
+
+        if (_rmcPlanetQuery.HasComp(grid))
             return true;
 
-        if (_rmcPlanetQuery.HasComp(xform.MapUid))
+        if (_rmcPlanetQuery.HasComp(map))
             return true;
 
         return false;
+    }
+
+    // Vehicle interiors
+    private (EntityUid? Grid, EntityUid? Map) ResolveOutdoor(EntityUid? grid, EntityUid? map)
+    {
+        for (var i = 0; i < 8; i++)
+        {
+            if (map is not { } mapId || !TryComp(mapId, out VehicleInteriorLinkComponent? link))
+                break;
+
+            if (!TryComp(link.Vehicle, out TransformComponent? vehicleXform))
+                break;
+
+            grid = vehicleXform.GridUid;
+            map = vehicleXform.MapUid;
+        }
+
+        return (grid, map);
     }
 
     public bool IsOnPlanet(MapCoordinates coordinates)
@@ -133,6 +168,22 @@ public sealed class RMCPlanetSystem : EntitySystem
         return false;
     }
 
+    public bool TryPlanetToCoordinates(Vector2i coordinates, MapId mapId, out MapCoordinates mapCoordinates)
+    {
+        var planets = EntityQueryEnumerator<RMCPlanetComponent, TransformComponent>();
+        while (planets.MoveNext(out _, out var planet, out var xform))
+        {
+            if (xform.MapID != mapId)
+                continue;
+
+            mapCoordinates = new MapCoordinates(coordinates - planet.Offset, mapId);
+            return true;
+        }
+
+        mapCoordinates = default;
+        return false;
+    }
+
     public bool TryPlanetToCoordinates(Vector2i coordinates, out MapCoordinates mapCoordinates)
     {
         var planets = EntityQueryEnumerator<RMCPlanetComponent>();
@@ -152,7 +203,7 @@ public sealed class RMCPlanetSystem : EntitySystem
         var planetPaths = new Dictionary<string, EntProtoId<RMCPlanetMapPrototypeComponent>>();
         foreach (var entity in _prototypes.EnumeratePrototypes<EntityPrototype>())
         {
-            if (!entity.TryGetComponent(out RMCPlanetMapPrototypeComponent? planetMapPrototype, _compFactory))
+            if (!entity.TryComp(out RMCPlanetMapPrototypeComponent? planetMapPrototype, _compFactory))
                 continue;
 
             planetPaths[planetMapPrototype.Map.ToString()] = entity.ID;
@@ -210,13 +261,9 @@ public sealed class RMCPlanetSystem : EntitySystem
         if (!_mapLoader.TryLoadMap(path, out var map, out _, options))
             return null;
 
-        foreach (var entity in EntityManager.AllEntities<RMCPlanetComponent>())
+        foreach (var entity in EntityManager.AllEntities<RMCPlanetComponent>().ToArray())
         {
             RemComp<RMCPlanetComponent>(entity);
-        }
-
-        foreach (var entity in EntityManager.AllEntities<TacticalMapComponent>())
-        {
             RemComp<TacticalMapComponent>(entity);
         }
 

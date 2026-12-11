@@ -1,5 +1,6 @@
 using Content.Shared._RMC14.Areas;
 using Content.Shared._RMC14.Camera;
+using Content.Shared._RMC14.CameraShake;
 using Content.Shared._RMC14.Chat;
 using Content.Shared._RMC14.Explosion;
 using Content.Shared._RMC14.Extensions;
@@ -7,6 +8,7 @@ using Content.Shared._RMC14.Map;
 using Content.Shared._RMC14.Marines.Skills;
 using Content.Shared._RMC14.Rangefinder;
 using Content.Shared._RMC14.Rules;
+using Content.Shared._RMC14.Weapons.Melee;
 using Content.Shared._RMC14.Xenonids;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Chat;
@@ -34,29 +36,30 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared._RMC14.Mortar;
 
-public abstract class SharedMortarSystem : EntitySystem
+public abstract partial class SharedMortarSystem : EntitySystem
 {
-    [Dependency] private readonly ISharedAdminLogManager _adminLogs = default!;
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly AreaSystem _area = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly FixtureSystem _fixture = default!;
-    [Dependency] private readonly MetaDataSystem _metaData = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly ISharedPlayerManager _player = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly SharedCMChatSystem _rmcChat = default!;
-    [Dependency] private readonly SharedRMCExplosionSystem _rmcExplosion = default!;
-    [Dependency] private readonly RMCMapSystem _rmcMap = default!;
-    [Dependency] private readonly RMCPlanetSystem _rmcPlanet = default!;
-    [Dependency] private readonly SkillsSystem _skills = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private ISharedAdminLogManager _adminLogs = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private AreaSystem _area = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private FixtureSystem _fixture = default!;
+    [Dependency] private MetaDataSystem _metaData = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private ISharedPlayerManager _player = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SharedRMCChatSystem _rmcChat = default!;
+    [Dependency] private SharedRMCExplosionSystem _rmcExplosion = default!;
+    [Dependency] private RMCCameraShakeSystem _rmcCameraShake = default!;
+    [Dependency] private RMCMapSystem _rmcMap = default!;
+    [Dependency] private RMCPlanetSystem _rmcPlanet = default!;
+    [Dependency] private SkillsSystem _skills = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
 
     private EntityQuery<TransformComponent> _transformQuery;
 
@@ -74,9 +77,9 @@ public abstract class SharedMortarSystem : EntitySystem
         SubscribeLocalEvent<MortarComponent, AnchorStateChangedEvent>(OnMortarAnchorStateChanged);
         SubscribeLocalEvent<MortarComponent, ExaminedEvent>(OnMortarExamined);
         SubscribeLocalEvent<MortarComponent, ActivatableUIOpenAttemptEvent>(OnMortarActivatableUIOpenAttempt);
-        SubscribeLocalEvent<MortarComponent, CombatModeShouldHandInteractEvent>(OnMortarShouldInteract);
         SubscribeLocalEvent<MortarComponent, DestructionEventArgs>(OnMortarDestruction);
         SubscribeLocalEvent<MortarComponent, BeforeDamageChangedEvent>(OnMortarBeforeDamageChanged);
+        SubscribeLocalEvent<MortarComponent, CheckMeleeAttackerEvent>(OnMortarReceivingMeleeAttackAttempt);
         SubscribeLocalEvent<MortarComponent, LinkMortarLaserDesignatorDoAfterEvent>(OnMortarLinkLaserDesignatorDoAfter);
         SubscribeLocalEvent<MortarComponent, GetVerbsEvent<AlternativeVerb>>(OnGetMortarVerbs);
         SubscribeLocalEvent<MortarComponent, MortarLaserTargetUpdateDoAfterEvent>(OnMortarLaserTargetUpdateDoAfter);
@@ -101,6 +104,14 @@ public abstract class SharedMortarSystem : EntitySystem
     {
         if (!ent.Comp.Deployed) // cannot destroy in item form
             args.Cancelled = true;
+    }
+
+    private void OnMortarReceivingMeleeAttackAttempt(Entity<MortarComponent> ent, ref CheckMeleeAttackerEvent args)
+    {
+        // undeployed mortars can't be damaged, but we can't cancel the attack because
+        // we allow mortars to be picked up in combat mode
+        if (!ent.Comp.Deployed)
+            args.Defer = true;
     }
 
     private void OnMortarDestruction(Entity<MortarComponent> mortar, ref DestructionEventArgs args)
@@ -241,7 +252,8 @@ public abstract class SharedMortarSystem : EntitySystem
                     ("shell", used));
                 _popup.PopupPredicted(selfMsg, othersMsg, mortar, user);
 
-                _audio.PlayPredicted(mortar.Comp.ReloadSound, mortar, user);
+                if (_net.IsServer)
+                    _audio.PlayPvs(mortar.Comp.ReloadSound, mortar);
             }
         }
     }
@@ -279,6 +291,7 @@ public abstract class SharedMortarSystem : EntitySystem
 
         var active = new ActiveMortarShellComponent
         {
+            User = user,
             Coordinates = _transform.ToCoordinates(coordinates),
             WarnAt = time + travelTime,
             ImpactWarnAt = time + travelTime + shell.ImpactWarningDelay,
@@ -298,8 +311,17 @@ public abstract class SharedMortarSystem : EntitySystem
         _audio.PlayPvs(mortar.Comp.FireSound, mortar);
 
         var ev = new MortarFiredEvent(GetNetEntity(mortar));
-        if (_net.IsServer)
-            RaiseNetworkEvent(ev, filter);
+        RaiseNetworkEvent(ev, filter);
+
+        var mapPos = _transform.ToMapCoordinates(mortar.Owner.ToCoordinates());
+        var shakeFilter = Filter.Empty().AddInRange(mapPos, 7);
+        foreach (var recipient in shakeFilter.Recipients)
+        {
+            if (recipient.AttachedEntity is not { } player)
+                continue;
+
+            _rmcCameraShake.ShakeCamera(player, 3, 1);
+        }
     }
 
     private void OnMortarUnanchorAttempt(Entity<MortarComponent> mortar, ref UnanchorAttemptEvent args)
@@ -349,11 +371,6 @@ public abstract class SharedMortarSystem : EntitySystem
 
         if (!ent.Comp.Deployed)
             args.Cancel();
-    }
-
-    private void OnMortarShouldInteract(Entity<MortarComponent> ent, ref CombatModeShouldHandInteractEvent args)
-    {
-        args.Cancelled = true;
     }
 
     private void OnMortarCameraShellLand(Entity<MortarCameraShellComponent> ent, ref MortarShellLandEvent args)
@@ -447,7 +464,9 @@ public abstract class SharedMortarSystem : EntitySystem
         var args = new DoAfterArgs(EntityManager, user, mortar.Comp.DeployDelay, ev, mortar)
         {
             BreakOnMove = true,
-            BreakOnHandChange = true,
+            BreakOnHandChange = false,
+            NeedHand = true,
+            RootEntity = true,
         };
 
         if (_doAfter.TryStartDoAfter(args))
@@ -594,10 +613,13 @@ public abstract class SharedMortarSystem : EntitySystem
             {
                 _transform.SetCoordinates(uid, active.Coordinates);
 
-                var ev = new MortarShellLandEvent(active.Coordinates);
+                EntityUid? user = active.User is { } activeUser && Exists(activeUser)
+                    ? activeUser
+                    : null;
+                var ev = new MortarShellLandEvent(active.Coordinates, user);
                 RaiseLocalEvent(uid, ref ev);
 
-                _rmcExplosion.TriggerExplosive(uid);
+                _rmcExplosion.TriggerExplosive(uid, user: user);
 
                 if (!EntityManager.IsQueuedForDeletion(uid))
                     QueueDel(uid);

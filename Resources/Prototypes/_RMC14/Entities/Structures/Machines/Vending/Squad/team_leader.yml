@@ -3,7 +3,7 @@
 - type: entity
   parent: ColMarTechBase
   id: ColMarTechFLGear
-  name: ColMarTech fireteam leader gear rack
+  name: ASRS fireteam leader gear rack
   description: An automated gear rack for fireteam leaders.
   components:
   - type: AccessReader
@@ -21,32 +21,30 @@
         points: 18
       - id: RMCPacketGrenadeIncendiaryFilled
         points: 18
-    #- id: CMM40HPDPWhitePhosphorusPacketx3
-    #  points: 18
+      - id: RMCPacketGrenadeWhitePhosphorusFilled
+        points: 18
       - id: RMCPacketGrenadeSmokeFilled
         points: 9
       - id: RMCPacketGrenadeM74AGMFFilled
-        points: 20
+        points: 13
       - id: RMCPacketGrenadeM74AGMIFilled
-        points: 20
+        points: 13
       - id: RMCPacketGrenadeM74AGMSFilled
-        points: 10
+        points: 9
       - id: RMCPacketGrenadeM74AGMSHornetFilled
+        points: 13
+      - id: RMCBoxClaymoreMineFilled
         points: 20
-    #- id: CMM20MineBoxx4
-    #  points: 20
     #- id: CMM40MFHSMetalFoamGrenade
     #  points: 5
+    # -id: RMCElectroshockGrenadex3
+    #  points: 16
     - name: Primary Ammunition
       entries:
       - id: CMMagazineRifleM4SPRAP
         points: 10
       - id: CMMagazineRifleM4SPRExt
         points: 10
-      - id: RMCMagazinePistolM13AP
-        points: 6
-      - id: RMCMagazinePistolM13ExtAP
-        points: 8
       - id: CMMagazineSMGM63AP
         points: 10
       - id: CMMagazineSMGM63Ext
@@ -59,8 +57,8 @@
       entries:
       - id: RMCMagazinePistolM13Ext
         points: 6
-      # - id: RMCSpeedLoader44Heavy
-      #  points: 10
+      - id: RMCSpeedLoader44Heavy
+        points: 10
       - id: RMCSpeedLoader44Marksman
         points: 10
       - id: RMCMagazinePistolM1984HP
@@ -133,6 +131,12 @@
       entries:
       - id: RMCBinoculars
         points: 5
+      - id: RMCRangefinder
+        points: 10
+      - id: RMCLaserDesignator
+        points: 15
+      - id: RMCGlassesMedicalHUDGlassesOld
+        points: 15
     - name: Helmet Optics
       entries:
       - id: RMCVisorNightVision
@@ -152,11 +156,13 @@
         points: 5
       - id: CMEncryptionKeyRequisition
         points: 5
+      - id: CMEncryptionKeyMedical
+        points: 5
 
 - type: entity
   parent: ColMarTechBase
   id: ColMarTechFLEquipment
-  name: ColMarTech fireteam leader equipment rack
+  name: ASRS fireteam leader equipment rack
   description: An automated rack hooked up to a colossal storage of fireteam leader standard-issue equipment.
   components:
   - type: AccessReader
@@ -172,6 +178,8 @@
       takeAll: CMStandard
       entries:
       - id: CMVendorBundleFireteamLeaderApparel
+      - id: RMCBackpackRTO
+        replaceSlot: back
       - id: CMMRE
       #- id: CMMap # TODO: Make a map
       - id: RMCVendorBundleCrewFireteamLeader
@@ -185,7 +193,7 @@
       entries:
       - id: CMArmorM4
         recommended: true
-      - id: RMCArmorVestFireteamLeader
+      - id: RMCArmorVestSquad
     - name: Belt
       choices: { CMBelt: 1 }
       entries:
@@ -219,7 +227,7 @@
         name: Flare pouch (Full)
       - id: RMCPouchFuelTank
       - id: RMCPouchGeneralLarge
-      #- id: CMSlingPouch
+      - id: RMCPouchSling
       - id: RMCPouchMagazinePistolLarge
       - id: RMCPouchMagazine
       - id: RMCPouchShotgun
@@ -252,7 +260,8 @@
   parent: CMVendorBundleRiflemanApparel
   id: RMCVendorBundleCrewFireteamLeader
   name: essential fireteam leader utilities
-  description: Contains a laser designator, two packs of signal flares and a Radio Telephone pack.
+  categories: [ HideSpawnMenu ]
+  description: Contains a laser designator, and two packs of signal flares.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Devices/binoculars.rsi
@@ -261,7 +270,6 @@
     - state: laser_cas
   - type: CMVendorBundle
     bundle:
-    - RMCBackpackRTO
     - RMCPackFlareCAS
     - RMCPackFlareCAS
     - RMCLaserDesignator

@@ -5,6 +5,7 @@ using Content.Client.UserInterface.Systems.Viewport;
 using Content.Shared._RMC14.MotionDetector;
 using Content.Shared.CCVar;
 using Content.Shared.Inventory;
+using Content.Shared.Storage;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
@@ -14,15 +15,15 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._RMC14.MotionDetector;
 
-public sealed class MotionDetectorOverlaySystem : EntitySystem
+public sealed partial class MotionDetectorOverlaySystem : EntitySystem
 {
-    [Dependency] private readonly IConfigurationManager _config = default!;
-    [Dependency] private readonly IEntityManager _entity = default!;
-    [Dependency] private readonly IEyeManager _eye = default!;
-    [Dependency] private readonly IClientNetManager _net = default!;
-    [Dependency] private readonly IOverlayManager _overlay = default!;
-    [Dependency] private readonly IPlayerManager _player = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IConfigurationManager _config = default!;
+    [Dependency] private IEntityManager _entity = default!;
+    [Dependency] private IEyeManager _eye = default!;
+    [Dependency] private IClientNetManager _net = default!;
+    [Dependency] private IOverlayManager _overlay = default!;
+    [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     public override void Initialize()
     {
@@ -63,6 +64,11 @@ public sealed class MotionDetectorOverlaySystem : EntitySystem
             while (inv.NextItem(out var item))
             {
                 ents.Add(item);
+
+                if (_entity.HasComponent<PropagateDetectorsComponent>(item) &&
+                    _entity.TryGetComponent<StorageComponent>(item, out var itemStorage))
+                    foreach (var deepItem in itemStorage.StoredItems.Keys)
+                        ents.Add(deepItem);
             }
         }
 

@@ -1,4 +1,4 @@
-﻿- type: entity
+- type: entity
   parent: [ CMBaseWeaponGun, BaseItem, RMCBaseAttachableHolder ]
   id: RMCWeaponFlamer
   name: M34 incinerator unit
@@ -27,7 +27,7 @@
     - Back
   - type: Gun
     cameraRecoilScalar: 0
-    fireRate: 0.333
+    fireRate: 0.286
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
@@ -46,8 +46,8 @@
         ejectSound: /Audio/_RMC14/Weapons/Handling/flamer_unload.ogg
         priority: 2
         whitelist:
-          components:
-          - RMCFlamerTank
+          tags:
+          - RMCTankFlamer
   - type: Wieldable
   - type: WieldableSpeedModifiers
     base: 0.5
@@ -60,7 +60,7 @@
     magState: mag
     steps: 1
     zeroVisible: true
-  - type: AttachableHolder # TODO RMC14 barrel nozzle
+  - type: AttachableHolder
     slots:
       rmc-aslot-rail:
         whitelist:
@@ -70,7 +70,8 @@
       rmc-aslot-underbarrel:
         whitelist:
           tags:
-          - RMCAttachmentExtinguisher
+          - RMCAttachmentUnderbarrelExtinguisher
+          - RMCAttachmentFlamerNozzle
   - type: AttachableHolderVisuals
     offsets:
       rmc-aslot-rail: -0.032, 0.092
@@ -96,6 +97,11 @@
     - RMCWeaponIncineratorM34
   - type: RMCNameItemOnVend
     item: PrimaryGun
+  - type: FixedIdentity
+    name: cm-chatsan-replacement-flamethrower
+    whitelist:
+      components:
+      - Xeno
 
 - type: entity
   parent: RMCWeaponFlamer
@@ -126,9 +132,50 @@
           - RMCFlamerTank
 
 - type: entity
+  parent: RMCWeaponFlamer
+  id: RMCWeaponFlamerExtinguisher
+  suffix: Extinguisher
+  components:
+  - type: AttachableHolder
+    slots:
+      rmc-aslot-rail:
+        whitelist:
+          tags:
+          - RMCAttachmentRailFlashlight
+          - RMCAttachmentMagneticHarness
+      rmc-aslot-underbarrel:
+        startingAttachable: RMCAttachmentUnderbarrelExtinguisher
+        whitelist:
+          tags:
+          - RMCAttachmentUnderbarrelExtinguisher
+          - RMCAttachmentFlamerNozzle
+
+- type: entity
   parent: BaseItem
+  id: RMCBaseTankFlamer
+  abstract: true
+  components:
+  - type: Item
+    size: Normal
+  - type: RMCFlushableSolution
+    solution: rmc_flamer_tank
+    flushTime: 1.5
+  - type: InteractedBlacklist
+    blacklist:
+      components:
+      - Xeno
+  - type: Tag
+    tags:
+    - RMCTankFlamer
+  - type: RefillableSolution
+    solution: rmc_flamer_tank
+  - type: DetailedExaminableSolution
+    solution: rmc_flamer_tank
+
+- type: entity
+  parent: RMCBaseTankFlamer
   id: RMCTankFlamer
-  name: incinerator tank
+  name: M34 incinerator tank
   description: A fuel tank used to store fuel for use in the M34 incinerator unit. Handle with care.
   components:
   - type: Sprite
@@ -152,13 +199,11 @@
   - type: RMCSolutionTransferWhitelist
     popup: rmc-solution-transfer-whitelist-failed-not-reagent-tank
     targetWhitelist:
+      components:
+      - RMCFlamerBackpack
       tags:
       - RMCTankReagent
       - RMCBackpackFlamer
-  - type: RefillableSolution
-    solution: rmc_flamer_tank
-  - type: DetailedExaminableSolution
-    solution: rmc_flamer_tank
   - type: NoMixingReagents
   - type: SolutionContainerVisuals
     maxFillLevels: 2
@@ -166,12 +211,101 @@
   - type: Appearance
   - type: SolutionStorageFillable
     solution: rmc_flamer_tank
+
+- type: entity
+  parent: RMCTankFlamer
+  id: RMCTankFlamerEmpty
+  suffix: Empty
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      rmc_flamer_tank:
+        maxVol: 100
+        reagents: [ ]
+
+- type: entity
+  parent: RMCTankFlamer
+  id: RMCTankFlamerCustom
+  name: M34 custom incinerator tank
+  description: A fuel tank for use in the M34 incinerator unit.
+  # description: A fuel tank for use in the M34 incinerator unit. This one has been modified with a pressure regulator and an internal propellant tank.
+  components:
+  - type: RMCFlamerTank
+    maxRange: 5
+  - type: SolutionContainerManager
+    solutions:
+      rmc_flamer_tank:
+        maxVol: 100
+        reagents: [ ]
+  - type: PhysicalComposition
+    materialComposition:
+      CMSteel: 3750
+
+- type: entity
+  parent: RMCTankFlamer
+  id: RMCTankFlamerBGel
+  name: M34 incinerator tank (B-Gel)
+  description: A fuel tank full of specialized Ultra Thick Napthal Fuel type B-Gel, a gelled variant of napalm that is easily extinguished, but shoots further and lingers for longer. Handle with exceptional care.
+  components:
+  - type: RMCFlamerTank
+    maxRange: 7
+    maxDuration: 50
+  - type: SolutionContainerManager
+    solutions:
+      rmc_flamer_tank:
+        maxVol: 200
+        reagents:
+        - ReagentId: RMCBGel
+          Quantity: 200
+
+- type: entity
+  parent: RMCTankFlamer
+  id: RMCTankFlamerUpgraded
+  name: M34 upgraded incinerator tank
+  description: A fuel tank for use in the M34 incinerator unit. This one has been modified with a larger and more sophisticated internal propellant tank, allowing for larger capacity and stronger fuels.
+  components:
+  - type: RMCFlamerTank
+    maxIntensity: 60
+    maxRange: 7
+    maxDuration: 50
+  - type: SolutionContainerManager
+    solutions:
+      rmc_flamer_tank:
+        maxVol: 200
+        reagents: [ ]
+
+- type: entity
+  parent: RMCTankFlamer
+  id: VehicleFlamerTankLZRN
+  name: LZR-N flame tank
+  description: A fuel tank for the LZR-N flame unit. Handle with care.
+  components:
+  - type: RMCFlushableSolution
+    canFlush: false
+  - type: SolutionContainerManager
+    solutions:
+      rmc_flamer_tank:
+        maxVol: 150
+        reagents:
+        - ReagentId: RMCNapalmUTTank
+          Quantity: 150
+  - type: RMCSolutionTransferWhitelist
+    popup: rmc-solution-transfer-whitelist-failed-not-welding-tank
+    targetWhitelist:
+      tags:
+      - VehicleFlamerTankLZRN
+  - type: ReagentTank
+  - type: DrainableSolution
+    solution: rmc_flamer_tank
   - type: Tag
     tags:
-    - RMCTankFlamer
+    - VehicleFlamerTankLZRN
 
 - type: Tag
   id: RMCTankFlamer
+
+- type: Tag
+  id: VehicleFlamerTankLZRN
 
 - type: entity
   parent: RMCGunCaseBase
@@ -188,7 +322,7 @@
       - RMCFlamerAmmoProvider
       - RMCFlamerTank
       tags:
-      - RMCAttachmentExtinguisher
+      - RMCAttachmentUnderbarrelExtinguisher
   - type: StorageFill
     contents:
     - id: RMCWeaponFlamer

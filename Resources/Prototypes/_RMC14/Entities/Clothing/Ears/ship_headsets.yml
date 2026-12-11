@@ -7,12 +7,13 @@
   name: radio headset
   description: An updated, modular intercom that fits over the head. Takes encryption keys.
   components:
+  - type: RMCCryoUnavailableOnStore
   - type: ContainerContainer
     containers:
       key_slots: !type:Container
   - type: Headset
   - type: EncryptionKeyHolder
-    keySlots: 3
+    keySlots: 4 # TODO RMC14 3 when intrinsic channels are all done
   - type: Clothing
     slots:
     - ears
@@ -47,11 +48,16 @@
   name: marine radio headset
   description: A standard military radio headset. Bulkier than combat models.
   components:
-  - type: RMCHeadset
-    channels:
-    - MarineCommon
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - CMEncryptionKeyCommon
   - type: GrantAreaInfo
   - type: GrantTacMapAlert
+  - type: GrantTacticalMap
+    factions: [UNMC]
+  - type: ReceiveAnnouncements
+    factions: [ UNMC ]
 
 - type: entity
   parent: RMCHeadsetShip
@@ -64,6 +70,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - CMEncryptionKeyCE
   - type: RMCRadioFilter
     disabledChannels:
@@ -94,6 +101,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - CMEncryptionKeyCMO
   - type: RMCRadioFilter
     disabledChannels:
@@ -119,6 +127,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - CMEncryptionKeyEngineer
   - type: GrantSquadLeaderTracker
     defaultMode: ChiefEngineer
@@ -136,6 +145,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeyCargotech
   - type: RMCRadioFilter
     disabledChannels:
@@ -155,6 +165,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - CMEncryptionKeyRequisition
 
 - type: entity
@@ -168,6 +179,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - CMEncryptionKeyMedical
   - type: GrantSquadLeaderTracker
     defaultMode: ChiefMedicalOfficer
@@ -185,6 +197,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - CMEncryptionKeyResearcher
   - type: GrantSquadLeaderTracker
     defaultMode: ChiefMedicalOfficer
@@ -202,6 +215,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeyQuartermaster
   - type: RMCRadioFilter
     disabledChannels:
@@ -228,12 +242,15 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - CMEncryptionKeyMPO
   - type: GrantSquadLeaderTracker
     defaultMode: ChiefMilitaryPolice
     trackerModes:
     - ChiefMilitaryPolice
     - MilitaryWarden
+    - ProvostInspector
+    - FireteamLeader
 
 - type: entity
   parent: CMHeadsetMPO
@@ -250,6 +267,7 @@
     - ExecutiveOfficer
     - ChiefMilitaryPolice
     - MilitaryWarden
+    - FireteamLeader
 
 - type: entity
   parent: RMCHeadsetShip
@@ -262,6 +280,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - CMEncryptionKeyCMP
   - type: RMCRadioFilter
     disabledChannels:
@@ -280,12 +299,14 @@
     - ExecutiveOfficer
     - AuxiliarySupportOfficer
     - MilitaryWarden
+    - ProvostInspector
+    - FireteamLeader
 
 - type: entity
   parent: CMHeadsetCMP
   id: RMCHeadsetMW
   name: marine military warden radio headset
-  description: It seems oddly similar to the CMPs'... Smells like donuts too.
+  description: It seems oddly similar to the CMP's... Smells like donuts too.
   components:
   - type: GrantSquadLeaderTracker
     defaultMode: ChiefMilitaryPolice
@@ -294,6 +315,8 @@
     - ExecutiveOfficer
     - AuxiliarySupportOfficer
     - ChiefMilitaryPolice
+    - ProvostInspector
+    - FireteamLeader
 
 - type: entity
   parent: RMCHeadsetShip
@@ -306,6 +329,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeyMarineCommand
   - type: HeadsetMultiBroadcast
     cooldown: 60
@@ -320,6 +344,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeyMarineCommandAlternative
 
 - type: entity
@@ -331,6 +356,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - CMEncryptionKeyPilot
   - type: HeadsetMultiBroadcast
     cooldown: 60
@@ -362,6 +388,8 @@
     - MarineFoxtrot
   - type: RMCHeadset
     radioTextIncrease: 3
+  - type: EncryptionKeyHolder
+    defaultChannel: MarineIntel
   - type: GrantSquadLeaderTracker
     defaultMode: AuxiliarySupportOfficer
     trackerModes:
@@ -381,6 +409,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeyLiaison
   - type: GrantMarineIcons
     factions:
@@ -395,6 +424,30 @@
 
 - type: entity
   parent: RMCHeadsetShip
+  id: RMCHeadsetExecutiveBodyguard
+  name: executive bodyguard radio headset
+  description: Used by the Executive Bodyguard to ensure the safety of the CL.
+  components:
+  - type: Sprite
+    state: we_ya_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - CMEncryptionKeyCommon
+      - RMCEncryptionKeyExecutiveBodyguard
+  - type: GrantMarineIcons
+    factions:
+    - UNMC
+    - WeYa
+  - type: GrantSquadLeaderTracker
+    defaultMode: CorporateLiaison
+    trackerModes:
+    - DirectorPmc
+    - LeaderPmc
+    - CorporateLiaison
+
+- type: entity
+  parent: RMCHeadsetShip
   id: CMHeadsetReporter
   name: reporter radio headset
   description: Used by the combat correspondent to get the scoop.
@@ -402,6 +455,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeyCorrespondent
 
 - type: entity
@@ -415,11 +469,13 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeySeniorCommand
   - type: HeadsetMultiBroadcast
     cooldown: 60
   - type: RMCHeadset
     radioTextIncrease: 3
+  - type: GrantTacMapLiveUpdate
   - type: GrantSquadLeaderTracker
     defaultMode: CommandingOfficer
     trackerModes:
@@ -437,6 +493,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeySeniorCommand
       - RMCEncryptionKeyHighCommand
   - type: HeadsetMultiBroadcast
@@ -445,30 +502,13 @@
     radioTextIncrease: 3
     channels:
     - MarineSOF
+  - type: GrantTacMapLiveUpdate
   - type: GrantSquadLeaderTracker
     defaultMode: ProvostMarshal
     trackerModes:
     - ProvostMarshal
     - ProvostDeputyMarshal
-    - ProvostChiefInspector
     - ProvostInspector
-
-- type: entity
-  parent: CMHeadsetHighCommand
-  id: RMCHeadsetHighCommandProvostLead
-  suffix: SL Tracker
-  components:
-  - type: GrantSquadLeaderTracker
-    defaultMode: ProvostTeamLeader
-    trackerModes:
-    - ProvostMarshal
-    - ProvostDeputyMarshal
-    - ProvostChiefInspector
-    - ProvostInspector
-    - ProvostTeamLeader
-    - ProvostAdvisor
-    - CommandingOfficer
-    - ExecutiveOfficer
 
 - type: entity
   parent: CMHeadsetSeniorCommand
@@ -481,6 +521,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeySeniorCommand
   - type: HeadsetMultiBroadcast
     cooldown: 60
@@ -505,6 +546,7 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - CMEncryptionKeyCommon
       - RMCEncryptionKeySeniorCommand
   - type: HeadsetMultiBroadcast
     cooldown: 60
@@ -521,4 +563,28 @@
   parent: RMCHeadsetShip
   id: RMCHeadsetPrisoner
   name: prisoner headset
-  description: Headset provided to prisoners as directed by marine law.
+  description: Headset provided to prisoners as directed by Marine Law.
+
+# Tanker headset
+- type: entity
+  parent: RMCHeadsetShip
+  id: RMCHeadsetCrewman
+  name: marine vehicle crew radio headset
+  description: Used by UNMC vehicle crew, features a non-standard brace.
+  components:
+  - type: Sprite
+    state: mcom_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - CMEncryptionKeyCommon
+      - CMEncryptionKeyCrewman
+  - type: HeadsetMultiBroadcast
+    cooldown: 60
+  - type: RMCHeadset
+    radioTextIncrease: 3
+  - type: GrantSquadLeaderTracker
+    defaultMode: CommandingOfficer
+    trackerModes:
+    - CommandingOfficer
+    - ExecutiveOfficer

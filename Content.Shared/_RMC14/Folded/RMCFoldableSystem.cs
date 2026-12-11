@@ -2,9 +2,9 @@ using Content.Shared.Foldable;
 
 namespace Content.Shared._RMC14.Folded;
 
-public sealed class RMCFoldableSystem : EntitySystem
+public sealed partial class RMCFoldableSystem : EntitySystem
 {
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {
@@ -22,5 +22,15 @@ public sealed class RMCFoldableSystem : EntitySystem
         {
             _transform.Unanchor(ent);
         }
+    }
+
+    public bool TryLockFold(EntityUid uid, bool locked, FoldableComponent? foldableComp = null)
+    {
+        if (!Resolve(uid, ref foldableComp, false))
+            return false;
+
+        foldableComp.IsLocked = locked;
+
+        return true;
     }
 }

@@ -10,7 +10,7 @@ namespace Content.Shared._RMC14.Armor.ThermalCloak;
 public sealed partial class ThermalCloakComponent : Component
 {
     [DataField, AutoNetworkedField]
-    public EntityWhitelist Whitelist = new();
+    public EntityWhitelist? Whitelist = new();
 
     public bool Enabled;
 
@@ -22,6 +22,20 @@ public sealed partial class ThermalCloakComponent : Component
 
     [DataField, AutoNetworkedField]
     public float Opacity = 0.1f;
+
+    /// <summary>
+    /// How desaturated the entity should become while invisible.
+    /// 0 = no desaturation, 1 = fully grayscale.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float GreyFactor;
+
+    /// <summary>
+    /// How dark the entity should become while invisible.
+    /// 0 = no change, 1 = every color becomes black
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float DarkFactor;
 
     [DataField, AutoNetworkedField]
     public SoundSpecifier? CloakSound;

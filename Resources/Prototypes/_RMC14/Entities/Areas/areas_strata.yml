@@ -37,6 +37,7 @@
     unweedable: true
     weatherEnabled: false
     alwaysPowered: true
+    excludeFromTacticalMap: true
 
 - type: entity
   parent: RMCAreaStrata
@@ -162,7 +163,7 @@
   name: Geothermal Springs Marshes
   components:
   - type: Area
-    linkedLz: list(dropship_lz1, dropship_lz2)
+    linkedLz: dropship_lz1, dropship_lz2
 
 - type: entity
   parent: RMCAreaStrataExteriorMarsh
@@ -196,7 +197,7 @@
   - type: Sprite
     state: marshcenter
   - type: Area
-    linkedLz: dropship_lz1
+    linkedLz: dropship_lz1, dropship_lz2
 
 - type: entity
   parent: RMCAreaStrataExteriorMarsh
@@ -216,7 +217,7 @@
   - type: Sprite
     state: marshship
   - type: Area
-    linkedLz: list(dropship_lz1, dropship_lz2)
+    linkedLz: dropship_lz1, dropship_lz2
 
 - type: entity
   parent: RMCAreaStrataExteriorMarsh
@@ -226,7 +227,7 @@
   - type: Sprite
     state: marshwater
   - type: Area
-    linkedLz: dropship_lz1
+    linkedLz: dropship_lz2
 
 - type: entity
   parent: RMCAreaStrataInterior
@@ -235,22 +236,8 @@
   components:
   - type: Sprite
     state: garage
-
-- type: entity
-  parent: RMCAreaStrataExterior
-  id: RMCAreaStrataExteriorTcommsMiningCaves
-  name: Mining Pathway Relay
-  components:
-  - type: Sprite
-    state: tcomms1
-
-- type: entity
-  parent: RMCAreaStrataExterior
-  id: RMCAreaStrataExteriorTcommsVehicleYard
-  name: Vehicle Yard Relay
-  components:
-  - type: Sprite
-    state: tcomms1
+  - type: Area
+    linkedLz: dropship_lz2
 
 - type: entity
   parent: RMCAreaStrataExterior
@@ -307,6 +294,53 @@
   components:
   - type: Sprite
     state: path
+
+# TComms
+
+- type: entity
+  parent: RMCAreaStrataExterior
+  id: RMCAreaStrataExteriorTcommsMiningCaves
+  name: Mining Pathway Relay
+  components:
+  - type: Sprite
+    state: tcomms1
+
+- type: entity
+  parent: RMCAreaStrataExterior
+  id: RMCAreaStrataExteriorTcommsVehicleYard
+  name: Vehicle Yard Relay
+  components:
+  - type: Sprite
+    state: tcomms1
+  - type: Area
+    linkedLz: dropship_lz2
+
+- type: entity
+  parent: RMCAreaStrataExterior
+  id: RMCAreaStrataExteriorTcommsCrashedDropship
+  name: Crashed Dropship Relay
+  components:
+  - type: Sprite
+    state: tcomms1
+
+- type: entity
+  parent: RMCAreaStrataExterior
+  id: RMCAreaStrataExteriorTcommsGeosprings
+  name: Geothermal Springs Relay
+  components:
+  - type: Sprite
+    state: tcomms1
+
+- type: entity
+  parent: RMCAreaStrataExterior
+  id: RMCAreaStrataExteriorTcommsEngineeringPartsStorage
+  name: Engineering - Parts Storage Platform Relay
+  components:
+  - type: Sprite
+    state: tcomms1
+
+
+# Interior
 
 - type: entity
   parent: RMCAreaStrataInterior
@@ -617,6 +651,7 @@
   - type: Sprite
     state: outpost_engi_4
   - type: Area
+    linkedLz: dropship_lz2
     CAS: true
     fulton: false
     mortarPlacement: false

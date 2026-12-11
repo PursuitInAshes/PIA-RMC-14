@@ -31,6 +31,9 @@
     blacklist:
       components:
       - Xeno
+  - type: PhysicalComposition
+    materialComposition:
+      RMCPlastic: 1000
 
 - type: Tag
   id: RMCSyringeCase
@@ -109,6 +112,17 @@
   - type: StorageFill
     contents:
 #    - id: #TODO ultrazine autoinjector
+    - id: CMInaprovalineAutoInjector
+    - id: CMEpinephrineAutoInjector
+
+- type: entity
+  parent: RMCSyringeCase
+  id: RMCSyringeCaseFilledCommandoERT
+  suffix: Filled, Commando ERT
+  components:
+  - type: StorageFill
+    contents:
+    #    - id: #TODO adrenaline autoinjector
     - id: CMInaprovalineAutoInjector
     - id: CMEpinephrineAutoInjector
 

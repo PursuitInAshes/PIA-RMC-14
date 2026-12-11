@@ -4,9 +4,9 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared._RMC14.Animations;
 
-public abstract class SharedRMCAnimationSystem : EntitySystem
+public abstract partial class SharedRMCAnimationSystem : EntitySystem
 {
-    [Dependency] private readonly INetManager _net = default!;
+    [Dependency] private INetManager _net = default!;
 
     /// <summary>
     ///     Plays an animation with a specific key on an entity.
@@ -50,6 +50,7 @@ public abstract class SharedRMCAnimationSystem : EntitySystem
         if (!TryGetNetEntity(ent, out var netEnt))
             return;
 
+        EnsureComp<RMCAnimationComponent>(ent);
         var ev = new RMCFlickEvent(netEnt.Value, animationRsi, defaultRsi, layer);
         var filter = Filter.Pvs(ent);
         RaiseNetworkEvent(ev, filter);

@@ -79,7 +79,7 @@
   parent: RMCMarineUniformBase
   id: RMCJumpsuitMercenaryHeavy
   name: mercenary fatigues
-  description: A thick, beige suit with a red armband. There is an unknown symbol is emblazed on the suit.
+  description: A thick, beige suit with a red armband. There is an unknown symbol emblazed on the suit.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Clothing/Uniforms/Mercenary/heavy.rsi
@@ -90,7 +90,7 @@
   parent: RMCMarineUniformBase
   id: RMCJumpsuitMercenaryMiner
   name: mercenary miner fatigues
-  description: A beige suit with a red armband. It looks a little thin, like it wasn't designed for protection. There is an unknown symbol is emblazed on the suit.
+  description: A beige suit with a red armband. It looks a little thin, like it wasn't designed for protection. There is an unknown symbol emblazed on the suit.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Clothing/Uniforms/Mercenary/miner.rsi
@@ -101,12 +101,18 @@
   parent: RMCMarineUniformBase
   id: RMCJumpsuitMercenaryEngineer
   name: mercenary engineer fatigues
-  description: A blue suit with yellow accents, used by engineers. There is an unknown symbol is emblazed on the suit.
+  description: A blue suit with yellow accents, used by engineers. There is an unknown symbol emblazed on the suit.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Clothing/Uniforms/Mercenary/engi.rsi
   - type: Clothing
     sprite: _RMC14/Objects/Clothing/Uniforms/Mercenary/engi.rsi
+
+- type: entity
+  parent: RMCJumpsuitMercenaryEngineer
+  id: RMCJumpsuitMercenaryEngineerWebbing
+  suffix: Webbing, PMC
+  components:
   - type: WebbingClothing
     startingWebbing: RMCWebbingPMCEngineer
 
@@ -133,20 +139,9 @@
   - type: WebbingClothing
     startingWebbing: RMCWebbingBuckshot
 
-- type: entity
-  parent: RMCMarineUniformBase
-  id: RMCJumpsuitFreelancer
-  name: freelancer fatigues
-  description: A set of loose-fitting fatigues, perfect for an informal mercenary. Smells like gunpowder, apple pie, and covered in grease and sake stains.
-  components:
-  - type: Sprite
-    sprite: _RMC14/Objects/Clothing/Uniforms/freelancer.rsi
-  - type: Clothing
-    sprite: _RMC14/Objects/Clothing/Uniforms/freelancer.rsi
-
 # "Civilian"
 - type: entity
-  parent: [RMCMarineUniformBase, RMCFoldableUniformBase]
+  parent: [RMCUniformBase, RMCFoldableUniformBase]
   id: RMCJumpsuitCivilian
   name: gray utility uniform
   description: A stylish gray jumpsuit, popularly issued to UN contract workers on the frontier.
@@ -290,13 +285,85 @@
 - type: entity
   parent: RMCMarineUniformBase
   id: RMCJumpsuitRedShorts
-  name: red shorts
-  description: A ratty pair of red shorts. Smells of ciggarettes.
+  name: red athletic shorts
+  description: 95% Polyester, 5% Spandex!
+  suffix: athletic
   components:
   - type: Sprite
-    sprite: _RMC14/Objects/Clothing/Uniforms/Survivor/varadero_shorts.rsi
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_red.rsi
   - type: Clothing
-    sprite: _RMC14/Objects/Clothing/Uniforms/Survivor/varadero_shorts.rsi
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_red.rsi
+
+- type: entity
+  parent: RMCJumpsuitRedShorts
+  id: RMCJumpsuitAthleticShortsGreen
+  name: green athletic shorts
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_green.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_green.rsi
+
+- type: entity
+  parent: RMCJumpsuitRedShorts
+  id: RMCJumpsuitAthleticShortsBlue
+  name: blue athletic shorts
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_blue.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_blue.rsi
+
+- type: entity
+  parent: RMCJumpsuitRedShorts
+  id: RMCJumpsuitAthleticShortsBlack
+  name: black athletic shorts
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_black.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_black.rsi
+
+- type: entity
+  parent: RMCJumpsuitRedShorts
+  id: RMCJumpsuitAthleticShortsGrey
+  name: grey athletic shorts
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_grey.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/shorts_grey.rsi
+
+- type: entity
+  parent: RMCJumpsuitRedShorts
+  id: RMCJumpsuitAthleticSwimsuitBlue
+  name: blue swimsuit
+  description: An old-fashioned swimsuit.
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/swimsuit_blue.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/swimsuit_blue.rsi
+
+- type: entity
+  parent: RMCJumpsuitAthleticSwimsuitBlue
+  id: RMCJumpsuitAthleticSwimsuitGreen
+  name: green swimsuit
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/swimsuit_green.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/swimsuit_green.rsi
+
+- type: entity
+  parent: RMCJumpsuitAthleticSwimsuitBlue
+  id: RMCJumpsuitAthleticSwimsuitPurple
+  name: purple swimsuit
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/swimsuit_purple.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/Athletic/swimsuit_purple.rsi
 
 - type: entity
   parent: RMCMarineUniformBase
@@ -343,10 +410,21 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/orange.rsi
 
 - type: entity
+  parent: RMCJumpsuitOrange
+  id: RMCJumpsuitOrangeEscapedPrisoner
+  name: battle-worn prisoner jumpsuit
+  description: "A torn prison jumpsuit caked with dried blood and grime. Makeshift bandages wrap around the left arm and leg—soaked and dirty, barely holding together. The fabric is ripped at the seams and scorched in places, but the suit sensors still blink stubbornly, stuck on \"Fully On\"."
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/orange_escaped_prisoner.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/orange_escaped_prisoner.rsi
+
+- type: entity
   parent: RMCJumpsuitCivilian
   id: RMCJumpsuitSteward
   name: steward utilities
-  description: A stylish brown vest and shorts - uniforms like this are often worn by clerks and shop stewards
+  description: A stylish brown vest and shorts - uniforms like this are often worn by clerks and shop stewards.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Clothing/Uniforms/Civilian/steward.rsi
@@ -354,7 +432,7 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Civilian/steward.rsi
 
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitWeyamart
   name: Weyamart uniform
   description: A pair of dark-grey slacks and an orange button-down shirt; a standard uniform for the Weston-Yamada branded supermarket 'Weyamart'.
@@ -365,7 +443,7 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Civilian/weyamart.rsi
 
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitSanitation
   name: Weston-Yamada RFF - sanitation uniform
   description: A set of Weston-Yamada RFF - Sanitation fatigues, a green pair of work slacks and a grey polo-shirt with green reflecting stripes.
@@ -376,7 +454,7 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Civilian/sanitation.rsi
 
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitPizzaGalaxy
   name: Pizza-Galaxy uniform
   description: A pair of red slacks and a white button-down shirt with a large 'Pizza-Galaxy' logo on the back; a standard uniform for a Pizza-Galaxy employee. Pizza-Galaxy! To infinity and beyond!
@@ -387,7 +465,7 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Civilian/pizza_galaxy.rsi
 
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitDailyGrind
   name: The Daily Grind uniform
   description: A pair of black slacks and a white short-sleeved button-down shirt; a standard uniform for a 'The Daily Grind' employee. Are you ready for the daily grind?
@@ -398,7 +476,7 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Civilian/daily_grind.rsi
 
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitTMCC
   name: tartarus-mining uniform
   description: A set of Tartarus-Mining fatigues, a yellow pair of utility work slacks and a light-grey polo-shirt with red reflecting stripes.
@@ -420,7 +498,7 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Civilian/doctor.rsi
 
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitEMT
   name: EMT - Paramedic uniform
   description: A set of EMT - Paramedic fatigues, this one is red.
@@ -441,7 +519,7 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Civilian/emt_green.rsi
 
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitLaborersOveralls
   name: laborer's overalls
   description: A set of durable overalls for getting the job done.
@@ -453,7 +531,7 @@
 
 # Kutjevo
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitKutjevoJumper
   name: kutjevo jumper
   description: A heavy-duty jumpsuit worn by the workers on Kutjevo.
@@ -464,7 +542,7 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Survivor/kutjevo_jumper.rsi
 
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitKutjevoDrysuit
   name: kutjevo drysuit
   description: A heavy-duty drysuit worn by the workers on Kutjevo.
@@ -476,7 +554,7 @@
 
 # Security
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCArmoredUniformBase
   id: RMCJumpsuitCivilianSecurity
   name: security officer's jumpsuit
   description: It's made of a slightly sturdier material than standard jumpsuits, to allow for robust protection.
@@ -487,20 +565,27 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Survivor/security.rsi
   - type: UniformAccessoryHolder
     startingAccessories: [ RMCSecurityArmband]
+  - type: Tag
+    tags:
+    - RMCUniformUNSecurity
 
 - type: entity
   parent: RMCMarineUniformBase
-  id: RMCJumpsuitUNSecurity
-  name: United Nations Security uniform
-  description: Overalls made of kevlar cover a snazzy blue dress shirt. Often utilized by United Nations security personnel in riot control situations.
+  id: RMCJumpsuitRiotControl
+  name: riot control uniform
+  description: Overalls made of kevlar cover a snazzy blue dress shirt. Often utilized in riot control situations.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Clothing/Uniforms/Survivor/varadero_riot.rsi
   - type: Clothing
     sprite: _RMC14/Objects/Clothing/Uniforms/Survivor/varadero_riot.rsi
+  - type: Tag
+    tags:
+    - RMCUniformMarine
+    - RMCUniformUNSecurity
 
 - type: entity
-  parent: [RMCMarineUniformBase, RMCAlternateFoldableUniformBase]
+  parent: [RMCUniformBase, RMCAlternateFoldableUniformBase]
   id: RMCJumpsuitCivilianJanitor
   name: janitor's jumpsuit
   description: It's the official uniform of the colony's janitor.
@@ -511,7 +596,7 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Survivor/janitor.rsi
 
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitCivilianEngineerWorker
   name: Weston-Yamada engineering utility uniform
   description: A set of Weston-Yamada engineering utility workers uniform, a orange pair of work slacks and a grey polo-shirt with orange reflecting stripes.
@@ -534,7 +619,7 @@
 
 # CLF
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCArmoredUniformBase
   id: RMCJumpsuitCLFSoldier
   name: Colonial Liberation Front uniform
   description: A stylish grey-green jumpsuit - standard issue for colonists. This version appears to have the symbol of the Colonial Liberation Front emblazoned in select areas.
@@ -579,11 +664,11 @@
   suffix: Surgical Webbing
   components:
   - type: WebbingClothing
-    startingWebbing: CMWebbingSurgicalGreen
+    startingWebbing: RMCWebbingSurgicalGreen
 
 # Frontier
 - type: entity
-  parent: RMCMarineUniformBase
+  parent: RMCUniformBase
   id: RMCJumpsuitCivilianFrontier
   name: frontier jumpsuit
   description: A cargo jumpsuit dressed down for full range of motion and state-of-the-art frontier temperature control. It's the best thing an engineer can wear in the Outer Veil.
@@ -592,3 +677,145 @@
     sprite: _RMC14/Objects/Clothing/Uniforms/Survivor/frontier.rsi
   - type: Clothing
     sprite: _RMC14/Objects/Clothing/Uniforms/Survivor/frontier.rsi
+
+# Contractor
+- type: entity
+  parent: RMCArmoredUniformBase
+  id: RMCJumpsuitContractor
+  name: AEGIS operations uniform
+  description: Standard-issue uniform for AEGIS operators in the field. They have shards of light Kevlar to help protect against stabbing weapons and bullets.
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/contractor.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/contractor.rsi
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorWebbingGrenade
+  suffix: Webbing, Grenades
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorGrenade
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorEngineer
+  suffix: Webbing, Engineer
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCToolWebbingFilled
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorMedic
+  suffix: Webbing, Medic
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingSurgicalGreen
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorMAR50
+  suffix: Webbing, Machinegunner, MAR50
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorMAR50
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorHAR
+  suffix: Webbing, Machinegunner, HAR
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorHAR
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorMAR40
+  suffix: Webbing, MAR40
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorMAR40
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorL42
+  suffix: Webbing, L42
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorL42AAP
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorM54C
+  suffix: Webbing, M54C
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorM54Ext
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorCovert
+  name: AEGIS special operations uniform
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/contractor_covert.rsi
+  - type: Clothing
+    sprite: _RMC14/Objects/Clothing/Uniforms/contractor_covert.rsi
+
+- type: entity
+  parent: RMCJumpsuitContractorCovert
+  id: RMCJumpsuitContractorWebbingGrenadeCovert
+  suffix: Webbing, Grenades
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorGrenade
+
+- type: entity
+  parent: RMCJumpsuitContractorCovert
+  id: RMCJumpsuitContractorEngineerCovert
+  suffix: Webbing, Engineer
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCToolWebbingFilled
+
+- type: entity
+  parent: RMCJumpsuitContractorCovert
+  id: RMCJumpsuitContractorMedicCovert
+  suffix: Webbing, Medic
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingSurgicalGreen
+
+- type: entity
+  parent: RMCJumpsuitContractorCovert
+  id: RMCJumpsuitContractorMAR40Covert
+  suffix: Webbing, MAR40
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorMAR40
+
+- type: entity
+  parent: RMCJumpsuitContractorCovert
+  id: RMCJumpsuitContractorL42Covert
+  suffix: Webbing, L42
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorL42AAP
+
+- type: entity
+  parent: RMCJumpsuitContractor
+  id: RMCJumpsuitContractorHARAPCovert
+  suffix: Webbing, Machinegunner, HAR AP
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorHARAP
+
+- type: entity
+  parent: RMCJumpsuitContractorCovert
+  id: RMCJumpsuitContractorM54CCovert
+  suffix: Webbing, M54C
+  components:
+  - type: WebbingClothing
+    startingWebbing: RMCWebbingContractorM54Ext

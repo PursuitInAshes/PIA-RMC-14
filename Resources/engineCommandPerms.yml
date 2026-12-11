@@ -8,7 +8,6 @@
   - vvread
   - vvwrite
   - vvinvoke
-  - scale
   - spin
 
 - Flags: DEBUG
@@ -80,8 +79,6 @@
   - rmgrid
   - rmmap
   - mapinit
-  - savegrid
-  - savemap
   - setambientlight
   - tpgrid
   - gridtc
@@ -97,6 +94,7 @@
   Commands:
   - tippy
   - tip
+  - throwscoreboard
 
 - Flags: SERVER
   Commands:
@@ -133,6 +131,9 @@
   - restart
   - shutdown
   - pausemap
+  # RMC 14
+  - savemap
+  - savegrid
 
 - Flags: QUERY
   Commands:
@@ -143,3 +144,9 @@
 - Commands:
   - "|"
   - oldhelp
+
+- Flags: RMCMAINTAINER
+  Commands:
+  - tp
+  - tpto
+  - respawn

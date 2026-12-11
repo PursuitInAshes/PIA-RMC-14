@@ -23,14 +23,10 @@
         components:
         - RMCFlask
         - CMScalpel
-        - CassettePlayer
-        - CassetteTape
+        - ExpendableLight
         tags:
-        #       - TODO RMC14 cards
-        - Slice
-        #       - TODO RMC14 glasses (eyewear)
+        - RMCUsesFunctionalHelmetSlot
         - Pen
-        - Crayon
         - RMCHandful
         - Flashlight
         - Brutepack
@@ -38,6 +34,7 @@
         - CMAutoInjector
         - PillPacket
         - Syringe
+        - Dropper
         - Pill
   - type: ContainerContainer
     containers:
@@ -56,9 +53,18 @@
   - type: EmitSoundOnPickup
     sound:
       collection: RMCEquipArmor
+      params:
+        volume: -4
+  - type: EmitSoundOnDrop
+    sound:
+      collection: RMCEquipArmor
+      params:
+        volume: -4
   - type: EmitSoundOnLand
     sound:
       collection: RMCEquipArmor
+      params:
+        volume: -4
   - type: IgnoreContentsSize
     items:
       components:
@@ -66,14 +72,17 @@
       - RMCFlask
       - CMScalpel
       - Figurine
-      - Matchbox
       - HelmetAccessory
       - CassettePlayer
       - CassetteTape
+      - PlayingCard
+      - PlayingCardHand
+      - PlayingCardDeck
       tags:
+      - RMCUsesFunctionalHelmetSlot
+      - RMCUsesCosmeticHelmetSlot
       - CigPack
       - Cigarette
-      #      - TODO RMC14 cards
       - Slice
       #      - TODO RMC14 glasses (eyewear)
       - Pen
@@ -92,6 +101,9 @@
   - type: Appearance
   - type: HelmetAccessoryHolder
     isHat: false
+  - type: Tag
+    tags:
+    - RMCHelmet
 
 - type: entity
   parent: RMCHelmetBase
@@ -101,7 +113,12 @@
   - type: CMArmor
     melee: 20
     bullet: 20
+    bio: 20
     explosionArmor: 10
+    # armor_laser = 15
+    # armor_energy = 10
+    # armor_rad = 10
+    # armor_internaldamage = 20
   - type: RMCBulkyArmor
   - type: OverwatchCamera
   - type: SquadArmor
@@ -157,7 +174,7 @@
     autoRot: true
     netsync: false
     color: "#FFFFFF"
-    mask: /Textures/_RMC14/Effects/LightMasks/wide_ellipsis.png
+    lightMask: RMCWideEllipse
   - type: PointLightRotation
     rotation: 90
   - type: HandheldLight

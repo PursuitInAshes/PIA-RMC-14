@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._RMC14.Radio; // RMC14
 using Content.Shared.Chat;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
@@ -23,13 +24,13 @@ namespace Content.Shared.Radio.EntitySystems;
 /// </summary>
 public sealed partial class EncryptionKeySystem : EntitySystem
 {
-    [Dependency] private readonly IPrototypeManager _protoManager = default!;
-    [Dependency] private readonly SharedToolSystem _tool = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly SharedWiresSystem _wires = default!;
+    [Dependency] private IPrototypeManager _protoManager = default!;
+    [Dependency] private SharedToolSystem _tool = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedWiresSystem _wires = default!;
 
     public override void Initialize()
     {
@@ -66,7 +67,9 @@ public sealed partial class EncryptionKeySystem : EntitySystem
             return;
 
         component.Channels.Clear();
-        component.DefaultChannel = null;
+
+        if (!HasComp<RMCStaticDefaultChannelComponent>(uid))
+            component.DefaultChannel = null; // RMC14
 
         //RMC14
         component.ReadOnlyChannels.Clear();
@@ -77,7 +80,9 @@ public sealed partial class EncryptionKeySystem : EntitySystem
             {
                 component.Channels.UnionWith(key.Channels);
                 component.ReadOnlyChannels.UnionWith(key.ReadOnlyChannels);
-                component.DefaultChannel ??= key.DefaultChannel;
+
+                if (!HasComp<RMCStaticDefaultChannelComponent>(uid))
+                    component.DefaultChannel ??= key.DefaultChannel;
             }
         }
         //RMC14
@@ -202,7 +207,7 @@ public sealed partial class EncryptionKeySystem : EntitySystem
         if (!args.IsInDetailsRange)
             return;
 
-        if(component.Channels.Count > 0)
+        if (component.Channels.Count > 0)
         {
             args.PushMarkup(Loc.GetString("examine-encryption-channels-prefix"));
             AddChannelsExamine(component.Channels, component.DefaultChannel, args, _protoManager, "examine-encryption-channel", component.ReadOnlyChannels);
@@ -215,11 +220,14 @@ public sealed partial class EncryptionKeySystem : EntitySystem
     /// <param name="channels">HashSet of channels in headset, encryptionkey or etc.</param>
     /// <param name="protoManager">IPrototypeManager for getting prototypes of channels with their variables.</param>
     /// <param name="channelFTLPattern">String that provide id of pattern in .ftl files to format channel with variables of it.</param>
-    public void AddChannelsExamine(HashSet<string> channels, string? defaultChannel, ExaminedEvent examineEvent, IPrototypeManager protoManager, string channelFTLPattern, HashSet<ProtoId<RadioChannelPrototype>>? ReadonlyChannels)
+    public void AddChannelsExamine(HashSet<ProtoId<RadioChannelPrototype>> channels, ProtoId<RadioChannelPrototype>? defaultChannel, ExaminedEvent examineEvent, IPrototypeManager protoManager, string channelFTLPattern, HashSet<ProtoId<RadioChannelPrototype>>? ReadonlyChannels)
     {
         RadioChannelPrototype? proto;
         foreach (var id in channels)
         {
+            if (string.IsNullOrEmpty(id) || !_protoManager.TryIndex(id, out proto))
+                continue;
+
             proto = _protoManager.Index<RadioChannelPrototype>(id);
 
             var key = id == SharedChatSystem.CommonChannel

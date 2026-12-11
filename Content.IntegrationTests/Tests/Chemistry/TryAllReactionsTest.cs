@@ -13,6 +13,15 @@ namespace Content.IntegrationTests.Tests.Chemistry
     [TestOf(typeof(ReactionPrototype))]
     public sealed class TryAllReactionsTest
     {
+        // RMC14
+        private static readonly string[] NoCheckFinalSolution =
+        {
+            // These recipes create H2O, which almost instantly gets turned into Water.
+            // Stress on the almost, as before that happens it can trigger a higher priority reaction.
+            "RMCNapalm",
+            "RMCCLF3"
+        };
+
         [TestPrototypes]
         private const string Prototypes = @"
 - type: entity
@@ -47,7 +56,7 @@ namespace Content.IntegrationTests.Tests.Chemistry
 
                 await server.WaitAssertion(() =>
                 {
-                    beaker = entityManager.SpawnEntity("TestSolutionContainer", coordinates);
+                    beaker = entityManager.SpawnAttachedTo("TestSolutionContainer", coordinates);
                     Assert.That(solutionContainerSystem
                         .TryGetSolution(beaker, "beaker", out solutionEnt, out solution));
                     foreach (var (id, reactant) in reactionPrototype.Reactants)
@@ -87,7 +96,7 @@ namespace Content.IntegrationTests.Tests.Chemistry
 
                     if (reactionPrototype.MixingCategories != null)
                     {
-                        var dummyEntity = entityManager.SpawnEntity(null, MapCoordinates.Nullspace);
+                        var dummyEntity = entityManager.Spawn(null, MapCoordinates.Nullspace);
                         var mixerComponent = entityManager.AddComponent<ReactionMixerComponent>(dummyEntity);
                         mixerComponent.ReactionTypes = reactionPrototype.MixingCategories;
                         solutionContainerSystem.UpdateChemicals(solutionEnt.Value, true, mixerComponent);
@@ -98,6 +107,10 @@ namespace Content.IntegrationTests.Tests.Chemistry
 
                 await server.WaitAssertion(() =>
                 {
+                    // RMC14:
+                    if (NoCheckFinalSolution.Contains(reactionPrototype.ID))
+                        return;
+
                     //you just got linq'd fool
                     //(i'm sorry)
                     var foundProductsMap = reactionPrototype.Products
