@@ -41,6 +41,7 @@
     baseSprintSpeed: 3.625
     baseWalkSpeed: 1.9575
   - type: SeeNewPlayers # Everyone but Joes and Whiteout
+  - type: ViewIntelObjectives #Everyone but Joes and Whiteout
 
 - type: entity
   id: RMCSynthGenTwo
@@ -82,6 +83,7 @@
     baseSprintSpeed: 3.625
     baseWalkSpeed: 1.9575
   - type: SeeNewPlayers # Everyone but Joes and Whiteout
+  - type: ViewIntelObjectives #Everyone but Joes and Whiteout
 
 - type: entity
   id: RMCSynthGenThree
@@ -117,6 +119,7 @@
       0: Alive
       300: Dead
   - type: SeeNewPlayers # Everyone but Joes and Whiteout
+  - type: ViewIntelObjectives #Everyone but Joes and Whiteout
 
 - type: entity
   id: RMCSynthWhiteout
