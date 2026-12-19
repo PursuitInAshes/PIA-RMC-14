@@ -1,8 +1,8 @@
 ﻿[game]
 # Straight in-game baby
-lobbyenabled = false
+lobbyenabled = true
 # Dev map for faster loading & convenience
-map = "RMCDev"
+map = "Savannah"
 role_timers = false
 
 [events]
