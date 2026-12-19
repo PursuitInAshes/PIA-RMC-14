@@ -4,6 +4,7 @@ lobbyenabled = true
 # Dev map for faster loading & convenience
 map = "Savannah"
 role_timers = false
+hostname = "Death at Hybrisa Prospera"
 
 [events]
 enabled = false
