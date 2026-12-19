@@ -21,6 +21,9 @@ mob_pushing = true
 [net]
 tickrate = 30
 upnp = true
+fakeduplicates = 0
+fakelagmin = 0
+fakeloss = 0
 
 [physics]
 # Makes mapping annoying
@@ -55,6 +58,5 @@ random_species_weights = ""
 ssd_sleep_time = 3600
 id_job_length = 50
 
-# AAA
 [build]
 engine_version = "298.0.1"
