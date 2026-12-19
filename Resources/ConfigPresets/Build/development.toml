@@ -20,6 +20,7 @@ mob_pushing = true
 
 [net]
 tickrate = 30
+upnp = true
 
 [physics]
 # Makes mapping annoying
@@ -53,3 +54,7 @@ dropship_initial_delay_minutes = 0
 random_species_weights = ""
 ssd_sleep_time = 3600
 id_job_length = 50
+
+# AAA
+[build]
+engine_version = "298.0.1"
