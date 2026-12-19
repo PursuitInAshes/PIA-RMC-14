@@ -231,3 +231,23 @@
         volume: -12
     animation: !type:TypewriterAnimationConfig
       printSpeed: 0.1
+
+# Event Stuff
+- type: entity
+  parent: RMCAnnouncementMarineBase
+  id: BOTCStorytellerAnnouncement
+  categories: [ HideSpawnMenu ]
+  name: Storyteller Announcement
+  components:
+  - type: RMCAnnouncementPreset
+    position: TopCenter
+    template: Portrait
+    showSpeakerName: true
+    priority: 9
+    interruptible: false
+    textColor: "#6FB55F"
+    accentColor: "#3D8727"
+    crt: RMCAnnouncementCRT
+    crtPortrait: RMCAnnouncementPortraitCRT
+    title: "Storyteller"
+    fadeOut: 1
